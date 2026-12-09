@@ -1,6 +1,6 @@
 package com.studyflow.user;
 
-import java.util.UUID;
+import com.studyflow.shared.security.CurrentUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -22,8 +22,7 @@ public class UserController {
     /** Returns the user identified by the access token (the token's subject is the user id). */
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Jwt token) {
-        UUID userId = UUID.fromString(token.getSubject());
-        return users.findById(userId)
+        return users.findById(CurrentUser.id(token))
                 .map(UserResponse::from)
                 // The token is valid but the account no longer exists: treat it as signed out.
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
