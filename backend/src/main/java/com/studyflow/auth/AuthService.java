@@ -34,7 +34,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResult register(RegisterRequest request) {
         String email = normalize(request.email());
         if (users.existsByEmail(email)) {
             throw new EmailAlreadyRegisteredException();
@@ -46,11 +46,11 @@ public class AuthService {
         } catch (DataIntegrityViolationException raceWithAnotherSignUp) {
             throw new EmailAlreadyRegisteredException();
         }
-        return AuthResponse.bearer(tokens.issue(user), UserResponse.from(user));
+        return new AuthResult(UserResponse.from(user), tokens.issue(user));
     }
 
     @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest request) {
+    public AuthResult login(LoginRequest request) {
         User user = users.findByEmail(normalize(request.email())).orElse(null);
         String hash = user != null ? user.getPasswordHash() : unknownUserHash;
 
@@ -58,7 +58,7 @@ public class AuthService {
         if (user == null || !passwordMatches) {
             throw new InvalidCredentialsException();
         }
-        return AuthResponse.bearer(tokens.issue(user), UserResponse.from(user));
+        return new AuthResult(UserResponse.from(user), tokens.issue(user));
     }
 
     /** E-mails are stored trimmed and in lower case, so "Ana@Mail.com " and "ana@mail.com" are one account. */

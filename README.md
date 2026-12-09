@@ -57,15 +57,28 @@ Para subir banco e API juntos em contêineres: `docker compose up --build`.
 
 ## API
 
-| Método | Rota | Autenticação | Descrição |
+| Método | Rota | Sessão | Descrição |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/auth/register` | — | Cria a conta e devolve um token JWT |
-| `POST` | `/api/v1/auth/login` | — | Entra com e-mail e senha e devolve um token JWT |
-| `GET` | `/api/v1/users/me` | Bearer | Dados da conta do token |
+| `POST` | `/api/v1/auth/register` | — | Cria a conta e abre a sessão |
+| `POST` | `/api/v1/auth/login` | — | Entra com e-mail e senha e abre a sessão |
+| `POST` | `/api/v1/auth/logout` | — | Encerra a sessão (apaga o cookie) |
+| `GET` | `/api/v1/users/me` | Cookie | Dados da conta conectada |
+
+**Sessão:** o JWT fica num cookie `HttpOnly`, `Secure` e `SameSite=Strict`, que o JavaScript da página não consegue ler. Toda requisição que altera dados precisa do cabeçalho `X-Requested-With`, a segunda camada contra CSRF. Por exemplo, com `curl`:
+
+```bash
+curl -c cookies.txt -X POST localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' -H 'X-Requested-With: curl' \
+  -d '{"email":"voce@example.com","password":"sua-senha"}'
+curl -b cookies.txt localhost:8080/api/v1/users/me
+```
 
 Erros seguem o padrão [Problem Details (RFC 9457)](https://www.rfc-editor.org/rfc/rfc9457), com mensagens em português prontas para exibir.
 
-Em produção, defina `JWT_SECRET` com uma chave Base64 de pelo menos 32 bytes (`openssl rand -base64 32`). O valor padrão do `application.yml` serve só para desenvolvimento.
+**Configuração:**
+
+- `JWT_SECRET`: em produção, defina com uma chave Base64 de pelo menos 32 bytes (`openssl rand -base64 32`). O valor padrão do `application.yml` serve só para desenvolvimento.
+- `SESSION_COOKIE_SECURE`: deixe `true` (padrão). Use `false` só em desenvolvimento por HTTP, se o seu navegador não guardar cookies `Secure` em `localhost`.
 
 ## Testes
 

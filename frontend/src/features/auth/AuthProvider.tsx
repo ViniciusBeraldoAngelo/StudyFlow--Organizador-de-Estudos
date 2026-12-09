@@ -1,51 +1,47 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ApiError, tokenStore } from '../../lib/api'
 import { AuthContext, type AuthContextValue, type AuthState } from './AuthContext'
-import { authApi, type AuthResponse } from './authApi'
+import { authApi } from './authApi'
 
-/** Keeps who is signed in. On start it trades a saved token for the user's profile. */
+/**
+ * Keeps who is signed in. The session is an HttpOnly cookie the app cannot read,
+ * so on start it simply asks the API who the current user is.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>(() =>
-    tokenStore.get() ? { status: 'loading', user: null } : { status: 'signedOut', user: null },
-  )
+  const [state, setState] = useState<AuthState>({ status: 'loading', user: null })
 
   useEffect(() => {
-    if (state.status !== 'loading') return
     let cancelled = false
     authApi
       .me()
       .then((user) => {
         if (!cancelled) setState({ status: 'signedIn', user })
       })
-      .catch((error: unknown) => {
-        if (cancelled) return
-        // An expired or invalid token signs the user out; a network failure keeps the token for later.
-        if (error instanceof ApiError && error.status === 401) tokenStore.clear()
-        setState({ status: 'signedOut', user: null })
+      .catch(() => {
+        // No session, an expired one, or no connection: show sign-in.
+        if (!cancelled) setState({ status: 'signedOut', user: null })
       })
     return () => {
       cancelled = true
     }
-  }, [state.status])
-
-  const accept = useCallback((response: AuthResponse) => {
-    tokenStore.set(response.accessToken)
-    setState({ status: 'signedIn', user: response.user })
   }, [])
 
-  const signIn = useCallback(
-    async (email: string, password: string) => accept(await authApi.login(email, password)),
-    [accept],
-  )
+  const signIn = useCallback(async (email: string, password: string) => {
+    const { user } = await authApi.login(email, password)
+    setState({ status: 'signedIn', user })
+  }, [])
 
-  const signUp = useCallback(
-    async (name: string, email: string, password: string) => accept(await authApi.register(name, email, password)),
-    [accept],
-  )
+  const signUp = useCallback(async (name: string, email: string, password: string) => {
+    const { user } = await authApi.register(name, email, password)
+    setState({ status: 'signedIn', user })
+  }, [])
 
-  const signOut = useCallback(() => {
-    tokenStore.clear()
-    setState({ status: 'signedOut', user: null })
+  const signOut = useCallback(async () => {
+    try {
+      await authApi.logout()
+    } finally {
+      // Even if the request fails, leave the app; the cookie expires on its own.
+      setState({ status: 'signedOut', user: null })
+    }
   }, [])
 
   const value = useMemo<AuthContextValue>(

@@ -42,4 +42,7 @@ export const sampleUser = {
   timeZone: 'America/Sao_Paulo',
 }
 
-export const sampleAuth = { accessToken: 'token-123', tokenType: 'Bearer', expiresIn: 604800, user: sampleUser }
+export const sampleSession = { user: sampleUser, expiresIn: 604800 }
+
+/** The app always starts by asking who is signed in; this answer means nobody. */
+export const noSession = { 'GET /users/me': { status: 401 } }

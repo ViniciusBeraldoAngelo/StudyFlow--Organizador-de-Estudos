@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { useAuth } from '../auth/AuthContext'
 
 /** Temporary home until the dashboard (RF09) arrives. */
 export function HomePage() {
   const { user, signOut } = useAuth()
+  const [leaving, setLeaving] = useState(false)
   const firstName = user?.name.split(' ')[0] ?? ''
 
   return (
@@ -20,7 +22,15 @@ export function HomePage() {
       <p className="animate-rise text-slate-600 [animation-delay:80ms]">
         Seu painel com cursos, horas e sequência de dias chega nos próximos passos da versão R1.
       </p>
-      <Button variant="secondary" onClick={signOut} className="animate-rise self-start [animation-delay:160ms]">
+      <Button
+        variant="secondary"
+        loading={leaving}
+        onClick={() => {
+          setLeaving(true)
+          void signOut()
+        }}
+        className="animate-rise self-start [animation-delay:160ms]"
+      >
         Sair
       </Button>
     </main>

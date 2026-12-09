@@ -16,50 +16,26 @@ export class ApiError extends Error {
   }
 }
 
-const TOKEN_KEY = 'studyflow.token'
-
-/** Where the access token lives between visits. Storage can throw (private mode), so every call is guarded. */
-export const tokenStore = {
-  get(): string | null {
-    try {
-      return localStorage.getItem(TOKEN_KEY)
-    } catch {
-      return null
-    }
-  },
-  set(token: string): void {
-    try {
-      localStorage.setItem(TOKEN_KEY, token)
-    } catch {
-      // Without storage the user stays signed in only until the page reloads.
-    }
-  },
-  clear(): void {
-    try {
-      localStorage.removeItem(TOKEN_KEY)
-    } catch {
-      // Nothing to clear.
-    }
-  },
-}
-
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
 }
 
-/** Calls the StudyFlow API (`/api/v1`), sending the access token when there is one. */
+/**
+ * Calls the StudyFlow API (`/api/v1`). The session travels in an HttpOnly cookie that the browser
+ * sends by itself; this code never sees the token. `X-Requested-With` marks the request as coming
+ * from the app, which the API requires on every request that changes data (CSRF defense).
+ */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
-  const token = tokenStore.get()
-  if (token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
   try {
     response = await fetch(`/api/v1${path}`, {
       method: options.method ?? 'GET',
       headers,
+      credentials: 'same-origin',
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {

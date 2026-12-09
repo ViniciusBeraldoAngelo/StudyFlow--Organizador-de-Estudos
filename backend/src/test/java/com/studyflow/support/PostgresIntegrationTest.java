@@ -31,8 +31,20 @@ public abstract class PostgresIntegrationTest {
     @LocalServerPort
     private int port;
 
-    /** HTTP client pointed at the running app that never throws on 4xx/5xx, so tests can assert on errors. */
+    /**
+     * HTTP client pointed at the running app, acting like the web app: it sends the
+     * {@code X-Requested-With} header and never throws on 4xx/5xx, so tests can assert on errors.
+     */
     protected RestClient api() {
+        return RestClient.builder()
+                .baseUrl("http://localhost:" + port)
+                .defaultHeader("X-Requested-With", "XMLHttpRequest")
+                .defaultStatusHandler(status -> true, (request, response) -> { })
+                .build();
+    }
+
+    /** Like {@link #api()}, but without the app header: what a request forged by another site looks like. */
+    protected RestClient apiWithoutAppHeader() {
         return RestClient.builder()
                 .baseUrl("http://localhost:" + port)
                 .defaultStatusHandler(status -> true, (request, response) -> { })

@@ -7,19 +7,20 @@ export type User = {
   timeZone: string
 }
 
-export type AuthResponse = {
-  accessToken: string
-  tokenType: 'Bearer'
-  expiresIn: number
+/** Returned by sign-up and sign-in. The token itself stays in the HttpOnly cookie. */
+export type SessionResponse = {
   user: User
+  expiresIn: number
 }
 
 export const authApi = {
   register: (name: string, email: string, password: string) =>
-    apiRequest<AuthResponse>('/auth/register', { method: 'POST', body: { name, email, password } }),
+    apiRequest<SessionResponse>('/auth/register', { method: 'POST', body: { name, email, password } }),
 
   login: (email: string, password: string) =>
-    apiRequest<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } }),
+    apiRequest<SessionResponse>('/auth/login', { method: 'POST', body: { email, password } }),
+
+  logout: () => apiRequest<void>('/auth/logout', { method: 'POST' }),
 
   me: () => apiRequest<User>('/users/me'),
 }

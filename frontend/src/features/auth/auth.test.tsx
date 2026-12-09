@@ -1,56 +1,63 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mockApi, renderApp, sampleAuth, sampleUser } from '../../test/renderApp'
+import { mockApi, noSession, renderApp, sampleSession, sampleUser } from '../../test/renderApp'
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  localStorage.clear()
 })
+
+/** The calls made after the app's first "who is signed in?" request. */
+function callsAfterStart(fetchMock: ReturnType<typeof mockApi>) {
+  return fetchMock.mock.calls.filter(([url]) => !String(url).endsWith('/users/me'))
+}
 
 describe('sign-in', () => {
   it('points at each empty field instead of calling the API', async () => {
-    const fetchMock = mockApi({})
+    const fetchMock = mockApi(noSession)
     const { user } = renderApp('/entrar')
 
-    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    await user.click(await screen.findByRole('button', { name: 'Entrar' }))
 
     expect(screen.getByText('Informe seu e-mail.')).toBeInTheDocument()
     expect(screen.getByText('Informe sua senha.')).toBeInTheDocument()
     expect(screen.getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(callsAfterStart(fetchMock)).toHaveLength(0)
   })
 
   it('shows the API message when the password is wrong', async () => {
     mockApi({
+      ...noSession,
       'POST /auth/login': { status: 401, body: { title: 'Não foi possível entrar', detail: 'E-mail ou senha incorretos.' } },
     })
     const { user } = renderApp('/entrar')
 
-    await user.type(screen.getByLabelText('E-mail'), 'vinicius@example.com')
+    await user.type(await screen.findByLabelText('E-mail'), 'vinicius@example.com')
     await user.type(screen.getByLabelText('Senha'), 'senha-errada')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.')
   })
 
-  it('opens the app and keeps the token after a successful sign-in', async () => {
-    const fetchMock = mockApi({ 'POST /auth/login': { status: 200, body: sampleAuth } })
+  it('opens the app after a successful sign-in, without storing any token', async () => {
+    const fetchMock = mockApi({ ...noSession, 'POST /auth/login': { status: 200, body: sampleSession } })
     const { user } = renderApp('/entrar')
 
-    await user.type(screen.getByLabelText('E-mail'), 'vinicius@example.com')
+    await user.type(await screen.findByLabelText('E-mail'), 'vinicius@example.com')
     await user.type(screen.getByLabelText('Senha'), 'senha-forte-123')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByRole('heading', { name: 'Olá, Vinicius!' })).toBeInTheDocument()
-    expect(localStorage.getItem('studyflow.token')).toBe('token-123')
-    const [, init] = fetchMock.mock.calls[0]
+    const [, init] = callsAfterStart(fetchMock)[0]
     expect(JSON.parse(String(init?.body))).toEqual({ email: 'vinicius@example.com', password: 'senha-forte-123' })
+    expect(new Headers(init?.headers).get('X-Requested-With')).toBe('XMLHttpRequest')
+    expect(init?.credentials).toBe('same-origin')
+    expect(localStorage.length).toBe(0)
   })
 
   it('lets the user reveal the password to check it', async () => {
-    mockApi({})
+    mockApi(noSession)
     const { user } = renderApp('/entrar')
-    const password = screen.getByLabelText('Senha')
+    const password = await screen.findByLabelText('Senha')
 
     await user.click(screen.getByRole('button', { name: 'Mostrar' }))
 
@@ -62,6 +69,7 @@ describe('sign-in', () => {
 describe('sign-up', () => {
   it('shows a taken e-mail on the e-mail field', async () => {
     mockApi({
+      ...noSession,
       'POST /auth/register': {
         status: 409,
         body: { title: 'E-mail já cadastrado', detail: 'Este e-mail já está cadastrado. Entre com sua senha ou use outro e-mail.' },
@@ -69,7 +77,7 @@ describe('sign-up', () => {
     })
     const { user } = renderApp('/cadastro')
 
-    await user.type(screen.getByLabelText('Nome'), 'Vinicius')
+    await user.type(await screen.findByLabelText('Nome'), 'Vinicius')
     await user.type(screen.getByLabelText('E-mail'), 'vinicius@example.com')
     await user.type(screen.getByLabelText('Senha'), 'senha-forte-123')
     await user.click(screen.getByRole('button', { name: 'Criar conta' }))
@@ -79,54 +87,41 @@ describe('sign-up', () => {
   })
 
   it('refuses a short password before calling the API', async () => {
-    const fetchMock = mockApi({})
+    const fetchMock = mockApi(noSession)
     const { user } = renderApp('/cadastro')
 
-    await user.type(screen.getByLabelText('Nome'), 'Vinicius')
+    await user.type(await screen.findByLabelText('Nome'), 'Vinicius')
     await user.type(screen.getByLabelText('E-mail'), 'vinicius@example.com')
     await user.type(screen.getByLabelText('Senha'), 'curta')
     await user.click(screen.getByRole('button', { name: 'Criar conta' }))
 
     expect(screen.getByText('A senha precisa ter pelo menos 8 caracteres.')).toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(callsAfterStart(fetchMock)).toHaveLength(0)
   })
 })
 
 describe('session', () => {
   it('sends visitors to sign-in', async () => {
-    mockApi({})
+    mockApi(noSession)
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
   })
 
-  it('restores the session from a saved token', async () => {
-    localStorage.setItem('studyflow.token', 'token-123')
-    const fetchMock = mockApi({ 'GET /users/me': { status: 200, body: sampleUser } })
+  it('restores the session from the cookie', async () => {
+    mockApi({ 'GET /users/me': { status: 200, body: sampleUser } })
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Olá, Vinicius!' })).toBeInTheDocument()
-    const [, init] = fetchMock.mock.calls[0]
-    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer token-123')
   })
 
-  it('drops an expired token and asks to sign in again', async () => {
-    localStorage.setItem('studyflow.token', 'expired')
-    mockApi({ 'GET /users/me': { status: 401 } })
-    renderApp('/')
-
-    expect(await screen.findByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
-    await waitFor(() => expect(localStorage.getItem('studyflow.token')).toBeNull())
-  })
-
-  it('signs out', async () => {
-    localStorage.setItem('studyflow.token', 'token-123')
-    mockApi({ 'GET /users/me': { status: 200, body: sampleUser } })
+  it('signs out through the API, which deletes the cookie', async () => {
+    const fetchMock = mockApi({ 'GET /users/me': { status: 200, body: sampleUser }, 'POST /auth/logout': { status: 204 } })
     const { user } = renderApp('/')
 
     await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
     expect(await screen.findByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
-    expect(localStorage.getItem('studyflow.token')).toBeNull()
+    expect(callsAfterStart(fetchMock).map(([url, init]) => `${init?.method} ${url}`)).toEqual(['POST /api/v1/auth/logout'])
   })
 })
