@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+/* Light and dark themes follow the operating system for now.
+   The manual theme toggle (RF10) arrives in release R1. */
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
