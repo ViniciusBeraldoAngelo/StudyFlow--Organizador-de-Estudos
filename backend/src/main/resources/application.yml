@@ -20,6 +20,13 @@ spring:
 server:
   port: ${PORT:8080}
 
+studyflow:
+  jwt:
+    # Base64-encoded HMAC key, at least 256 bits. The default is for local development only:
+    # production must set JWT_SECRET.
+    secret: ${JWT_SECRET:ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTEyMzQ1Ng==}
+    expiration: ${JWT_EXPIRATION:7d}
+
 management:
   endpoints:
     web:

@@ -55,6 +55,18 @@ npm run dev
 
 Para subir banco e API juntos em contêineres: `docker compose up --build`.
 
+## API
+
+| Método | Rota | Autenticação | Descrição |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/register` | — | Cria a conta e devolve um token JWT |
+| `POST` | `/api/v1/auth/login` | — | Entra com e-mail e senha e devolve um token JWT |
+| `GET` | `/api/v1/users/me` | Bearer | Dados da conta do token |
+
+Erros seguem o padrão [Problem Details (RFC 9457)](https://www.rfc-editor.org/rfc/rfc9457), com mensagens em português prontas para exibir.
+
+Em produção, defina `JWT_SECRET` com uma chave Base64 de pelo menos 32 bytes (`openssl rand -base64 32`). O valor padrão do `application.yml` serve só para desenvolvimento.
+
 ## Testes
 
 ```bash
