@@ -86,7 +86,15 @@ class AuthApiTests extends PostgresIntegrationTest {
         String email = uniqueEmail();
         register("Vinicius", email, PASSWORD);
 
-        assertThat(login(email, "senha-errada-123").getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        ResponseEntity<Map> response = api().post()
+                .uri("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new LoginRequest(email, "senha-errada-123"))
+                .retrieve()
+                .toEntity(Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).containsEntry("detail", "E-mail ou senha incorretos.");
     }
 
     @Test
