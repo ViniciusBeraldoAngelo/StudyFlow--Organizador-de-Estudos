@@ -22,7 +22,7 @@ O StudyFlow organiza cursos online, cronometra o tempo de estudo e mostra o prog
 
 ## Requisitos funcionais
 
-São 16 requisitos: 9 obrigatórios (Must) formam o MVP, e os demais entram nas releases seguintes.
+São 17 requisitos: 9 obrigatórios (Must) formam o MVP, e os demais entram nas releases seguintes.
 
 | ID | Requisito | Prioridade | Release |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ São 16 requisitos: 9 obrigatórios (Must) formam o MVP, e os demais entram nas 
 | RF14 | Agenda semanal: blocos com dia, horário, duração e curso | Should | R2 |
 | RF15 | Lembretes por notificação push (app instalável, PWA) antes de cada bloco da agenda, com antecedência configurável | Should | R3 |
 | RF16 | Plano semanal gerado por IA a partir da agenda, das metas, dos prazos e do progresso; o usuário revisa e aceita antes de aplicar | Could | R3 |
+| RF17 | Modo Pomodoro no cronômetro: ciclos de foco e pausa (padrão 25 min de foco, 5 min de pausa curta e 15 min de pausa longa a cada 4 pomodoros), com durações configuráveis, som e vibração no fim de cada fase e opção de iniciar a próxima fase sozinho | Should | R1 |
 
 ## Regras de negócio
 
@@ -59,6 +60,9 @@ As regras ficam na camada de serviço do backend, com testes unitários próprio
 | RN08 | O ritmo necessário de um curso = módulos restantes ÷ semanas até a data-alvo. O curso fica "atrasado" quando o ritmo dos últimos 14 dias é menor que o necessário. |
 | RN09 | O plano gerado por IA nunca altera a agenda sem a confirmação do usuário. |
 | RN10 | Cada usuário só lê e altera os próprios dados. Isso é verificado em toda requisição. |
+| RN11 | No modo Pomodoro, só o tempo de foco conta como estudo. As pausas não entram nas horas da semana, na meta nem na sequência de dias. |
+| RN12 | Um pomodoro interrompido não conta como concluído, mas os minutos de foco já feitos nele contam como estudo. |
+| RN13 | Pomodoros seguidos do mesmo curso formam uma única sessão de estudo, que registra quantos pomodoros foram concluídos. As regras RN02 a RN04 valem também no modo Pomodoro. |
 
 ## Requisitos não funcionais
 
@@ -80,7 +84,7 @@ As regras ficam na camada de serviço do backend, com testes unitários próprio
 
 ## Histórias de usuário
 
-Cada critério de aceite vira pelo menos um teste automatizado.
+As sete histórias cobrem os fluxos centrais. Cada critério de aceite vira pelo menos um teste automatizado.
 
 **HU01 — Importar aulas de um curso** (RF02, RF03)
 Como estudante, quero colar o índice do curso para não cadastrar cada aula à mão.
@@ -123,9 +127,18 @@ Como estudante, quero que a IA monte minha semana com base no meu tempo e nos me
 - Posso aceitar tudo, editar ou descartar; nada muda na agenda sem eu aceitar.
 - Se a IA falhar, vejo uma mensagem clara e a agenda atual continua igual.
 
+**HU07 — Estudar em pomodoros** (RF17, RN11–RN13)
+Como estudante, quero estudar em ciclos de foco e pausa para manter a concentração sem me cansar.
+
+- Em "Estudar", escolho entre o modo Livre e o Pomodoro; o app lembra o último modo usado.
+- No fim de cada fase, ouço um som e o celular vibra; a próxima fase começa sozinha se eu tiver ativado essa opção.
+- A cada 4 pomodoros, a pausa é longa.
+- Se eu interromper um pomodoro, ele não conta como concluído, mas os minutos de foco entram nas minhas horas.
+- Ao encerrar, a sessão mostra quantos pomodoros concluí e só o tempo de foco.
+
 ## Telas e diretrizes de IHC
 
-O app tem 6 telas, com navegação por barra inferior no celular e lateral no computador; o estilo é minimalista e focado.
+O app tem 7 telas, com navegação por barra inferior no celular e lateral no computador; o estilo é minimalista e focado.
 
 | Tela | Conteúdo principal |
 | --- | --- |
@@ -134,7 +147,8 @@ O app tem 6 telas, com navegação por barra inferior no celular e lateral no co
 | Detalhe do curso | Módulos com checkbox, % e ritmo, anotações por módulo, histórico de sessões |
 | Agenda | Semana em colunas (desktop) ou dia a dia (celular); botão "Gerar plano com IA" |
 | Sessões | Histórico com edição, exclusão e lançamento manual |
-| Configurações | Meta semanal, limite de cursos ativos, mínimo do streak, lembretes, tema, exportar dados, excluir conta |
+| Configurações | Meta semanal, limite de cursos ativos, mínimo do streak, durações do Pomodoro, lembretes, tema, exportar dados, excluir conta |
+| Pomodoro | Tela de foco: anel com o tempo restante, fase atual (foco, pausa curta ou longa), os 4 ciclos, e botões para pausar, pular a pausa, interromper e encerrar a sessão |
 
 **Heurísticas de Nielsen aplicadas:**
 
@@ -158,11 +172,11 @@ São 10 entidades, todas ligadas ao usuário. O estado do cronômetro fica no se
 | Entidade | Campos principais | Relações |
 | --- | --- | --- |
 | Usuario | nome, email, senhaHash, fusoHorario, tema | 1:1 Configuracao; 1:N Curso, SessaoEstudo, BlocoAgenda |
-| Configuracao | metaHorasSemana, limiteCursosAtivos (opcional), streakMinimoMin, antecedenciaLembreteMin | pertence a Usuario |
+| Configuracao | metaHorasSemana, limiteCursosAtivos (opcional), streakMinimoMin, antecedenciaLembreteMin, focoMin, pausaCurtaMin, pausaLongaMin, ciclosAtePausaLonga, iniciarProximaFase | pertence a Usuario |
 | Curso | nome, instituicao, link, cor, status, dataAlvo, posicaoFila | 1:N Modulo, SessaoEstudo |
 | Modulo | titulo, ordem, concluidoEm | pertence a Curso; 1:N Anotacao |
-| SessaoEstudo | inicio, fim, duracaoSeg, origem (cronometro ou manual) | pertence a Usuario e Curso; Modulo opcional |
-| CronometroAtivo | iniciadoEm, pausadoEm, segundosPausados | no máximo 1 por Usuario (RN02); aponta para Curso e Modulo |
+| SessaoEstudo | inicio, fim, duracaoSeg (só foco), origem (cronometro, pomodoro ou manual), pomodorosConcluidos | pertence a Usuario e Curso; Modulo opcional |
+| CronometroAtivo | iniciadoEm, pausadoEm, segundosPausados, modo, fase, cicloAtual | no máximo 1 por Usuario (RN02); aponta para Curso e Modulo |
 | Anotacao | texto, criadaEm, atualizadaEm | pertence a Modulo; SessaoEstudo opcional |
 | BlocoAgenda | diaSemana, horaInicio, duracaoMin, origem (manual ou IA) | pertence a Usuario e Curso |
 | PlanoIA | semanaInicio, propostaJson, status (pendente, aceito, descartado) | pertence a Usuario; ao ser aceito, gera BlocoAgenda |
@@ -208,11 +222,11 @@ flowchart LR
 Cada funcionalidade vira um Pull Request que só entra na branch principal depois da revisão do product owner.
 
 1. **R0 — Fundação:** estrutura do repositório, README, Docker Compose com PostgreSQL, CI no GitHub Actions, este documento e os protótipos das telas.
-2. **R1 — MVP utilizável:** RF01 a RF10.
+2. **R1 — MVP utilizável:** RF01 a RF10, mais o modo Pomodoro (RF17).
 3. **R2 — Planejamento:** RF11 a RF14 (limite de cursos, metas, prazos e agenda).
 4. **R3 — Lembretes e IA:** RF15 e RF16, mais o deploy na AWS.
 
-Ordem dos Pull Requests na R1: autenticação → cursos → importação de módulos → cronômetro e sessões → anotações → painel → tema e PWA.
+Ordem dos Pull Requests na R1: autenticação → cursos → importação de módulos → cronômetro e sessões → modo Pomodoro → anotações → painel → tema e PWA.
 
 ## Premissas
 
