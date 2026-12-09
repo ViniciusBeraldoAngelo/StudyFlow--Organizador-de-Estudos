@@ -1,14 +1,21 @@
+import { Navigate, Route, Routes } from 'react-router'
+import { AuthProvider } from './features/auth/AuthProvider'
+import { LoginPage } from './features/auth/LoginPage'
+import { RegisterPage } from './features/auth/RegisterPage'
+import { PublicOnly, RequireAuth } from './features/auth/routeGuards'
+import { HomePage } from './features/home/HomePage'
+
+/** Routes of the app. The router itself is created in main.tsx, so tests can use a memory router. */
 function App() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 px-6">
-      <h1 className="text-3xl font-semibold tracking-tight">StudyFlow</h1>
-      <p className="text-lg text-slate-600 dark:text-slate-300">
-        Organize seus cursos, cronometre seus estudos e acompanhe seu progresso.
-      </p>
-      <p className="text-sm text-slate-500 dark:text-slate-400">
-        Em construção: o painel chega na versão R1.
-      </p>
-    </main>
+    <AuthProvider>
+      <Routes>
+        <Route path="/entrar" element={<PublicOnly><LoginPage /></PublicOnly>} />
+        <Route path="/cadastro" element={<PublicOnly><RegisterPage /></PublicOnly>} />
+        <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
   )
 }
 

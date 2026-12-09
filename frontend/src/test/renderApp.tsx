@@ -1,0 +1,45 @@
+import { render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { vi } from 'vitest'
+import App from '../App'
+
+type MockResponse = { status: number; body?: unknown }
+
+/**
+ * Replaces fetch with a function that answers by "METHOD /path".
+ * Returns the mock, so tests can check what was sent.
+ */
+export function mockApi(routes: Record<string, MockResponse>) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input.toString()
+    const key = `${init?.method ?? 'GET'} ${url.replace('/api/v1', '')}`
+    const route = routes[key]
+    if (!route) throw new TypeError(`No mock for ${key}`)
+    return new Response(route.body === undefined ? null : JSON.stringify(route.body), {
+      status: route.status,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+export function renderApp(path: string) {
+  const user = userEvent.setup()
+  const result = render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+  return { user, ...result }
+}
+
+export const sampleUser = {
+  id: '0b6f1c2e-0000-4000-8000-000000000001',
+  name: 'Vinicius Beraldo',
+  email: 'vinicius@example.com',
+  timeZone: 'America/Sao_Paulo',
+}
+
+export const sampleAuth = { accessToken: 'token-123', tokenType: 'Bearer', expiresIn: 604800, user: sampleUser }
