@@ -76,7 +76,9 @@ class AuthApiTests extends PostgresIntegrationTest {
                 .toEntity(Map.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat((Map<?, ?>) response.getBody().get("errors")).containsOnlyKeys("name", "email", "password");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> errors = (Map<String, Object>) response.getBody().get("errors");
+        assertThat(errors).containsOnlyKeys("name", "email", "password");
     }
 
     @Test
