@@ -19,14 +19,20 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Stateless API security: every request outside sign-up, sign-in and health checks
- * must carry a valid JWT in the {@code Authorization: Bearer} header (RNF08).
+ * Stateless API security (RNF08): every request outside sign-up, sign-in, sign-out and health
+ * checks must carry a valid JWT. The JWT lives in an HttpOnly cookie (see {@code SessionCookies}).
+ *
+ * <p>Cookies are sent by the browser automatically, so cross-site request forgery is blocked twice:
+ * the cookie is {@code SameSite=Strict}, and requests that change data must carry a header that
+ * other sites cannot add ({@link RequireAppHeaderFilter}). Spring's token-based CSRF protection is
+ * therefore not needed.
  */
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, SessionCookieProperties.class})
 public class SecurityConfig {
 
     private static final int MIN_KEY_BYTES = 32;
@@ -34,14 +40,17 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
         return http
-                // Tokens travel in a header, never in cookies, so CSRF protection does not apply.
                 .csrf(AbstractHttpConfigurer::disable)
+                .addFilterBefore(new RequireAppHeaderFilter(), BearerTokenAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout")
+                        .permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/error").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .bearerTokenResolver(new CookieBearerTokenResolver())
+                        .jwt(Customizer.withDefaults()))
                 .build();
     }
 

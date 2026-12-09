@@ -42,7 +42,7 @@ class AuthServiceTest {
 
     @Test
     void registerStoresANormalizedEmailAndOnlyAPasswordHash() {
-        AuthResponse response = authService.register(new RegisterRequest("  Vinicius ", " Vinicius@Mail.COM ", "senha-forte-123"));
+        AuthResult response = authService.register(new RegisterRequest("  Vinicius ", " Vinicius@Mail.COM ", "senha-forte-123"));
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(users).saveAndFlush(saved.capture());
@@ -52,8 +52,8 @@ class AuthServiceTest {
         assertThat(user.getPasswordHash()).isNotEqualTo("senha-forte-123");
         assertThat(passwordEncoder.matches("senha-forte-123", user.getPasswordHash())).isTrue();
         assertThat(user.getCreatedAt()).isEqualTo(NOW);
-        assertThat(response.accessToken()).isEqualTo("signed-token");
-        assertThat(response.expiresIn()).isEqualTo(604_800);
+        assertThat(response.token().value()).isEqualTo("signed-token");
+        assertThat(response.token().expiresInSeconds()).isEqualTo(604_800);
     }
 
     @Test
@@ -77,10 +77,10 @@ class AuthServiceTest {
     void loginSucceedsWithTheRightPassword() {
         givenAccount("vinicius@mail.com", "senha-forte-123");
 
-        AuthResponse response = authService.login(new LoginRequest("VINICIUS@mail.com", "senha-forte-123"));
+        AuthResult response = authService.login(new LoginRequest("VINICIUS@mail.com", "senha-forte-123"));
 
         assertThat(response.user().email()).isEqualTo("vinicius@mail.com");
-        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.token().value()).isEqualTo("signed-token");
     }
 
     @Test

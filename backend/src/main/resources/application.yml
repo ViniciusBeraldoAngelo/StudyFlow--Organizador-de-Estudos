@@ -26,6 +26,9 @@ studyflow:
     # production must set JWT_SECRET.
     secret: ${JWT_SECRET:ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTEyMzQ1Ng==}
     expiration: ${JWT_EXPIRATION:7d}
+  session-cookie:
+    # HTTPS-only cookie. Set SESSION_COOKIE_SECURE=false only for local development over plain HTTP.
+    secure: ${SESSION_COOKIE_SECURE:true}
 
 management:
   endpoints:
