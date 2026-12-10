@@ -1,10 +1,15 @@
 package com.studyflow.course;
 
+import com.studyflow.course.lesson.LessonRepository;
+import com.studyflow.course.lesson.LessonRepository.LessonCount;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,10 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class CourseService {
 
     private final CourseRepository courses;
+    private final LessonRepository lessons;
     private final Clock clock;
 
-    public CourseService(CourseRepository courses, Clock clock) {
+    public CourseService(CourseRepository courses, LessonRepository lessons, Clock clock) {
         this.courses = courses;
+        this.lessons = lessons;
         this.clock = clock;
     }
 
@@ -26,12 +33,17 @@ public class CourseService {
         List<Course> found = status == null
                 ? courses.findByOwnerIdOrderByCreatedAtAsc(ownerId)
                 : courses.findByOwnerIdAndStatusOrderByCreatedAtAsc(ownerId, status);
-        return found.stream().map(CourseResponse::from).toList();
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, LessonCount> counts = lessons.countByCourseIds(found.stream().map(Course::getId).toList()).stream()
+                .collect(Collectors.toMap(LessonCount::getCourseId, Function.identity()));
+        return found.stream().map(course -> toResponse(course, counts.get(course.getId()))).toList();
     }
 
     @Transactional(readOnly = true)
     public CourseResponse get(UUID ownerId, UUID courseId) {
-        return CourseResponse.from(owned(ownerId, courseId));
+        return withCounts(owned(ownerId, courseId));
     }
 
     public CourseResponse create(UUID ownerId, CreateCourseRequest request) {
@@ -41,24 +53,35 @@ public class CourseService {
         CourseStatus status = request.status() != null ? request.status() : CourseStatus.QUEUED;
 
         Course course = courses.save(new Course(ownerId, details, status, clock.instant()));
-        return CourseResponse.from(course);
+        return CourseResponse.from(course, 0, 0);
     }
 
     public CourseResponse update(UUID ownerId, UUID courseId, UpdateCourseRequest request) {
         Course course = owned(ownerId, courseId);
         course.apply(details(request.name(), request.institution(), request.link(), request.color(),
                 request.targetDate(), course.getColor()), clock.instant());
-        return CourseResponse.from(course);
+        return withCounts(course);
     }
 
     public CourseResponse changeStatus(UUID ownerId, UUID courseId, CourseStatus status) {
         Course course = owned(ownerId, courseId);
         course.changeStatus(status, clock.instant());
-        return CourseResponse.from(course);
+        return withCounts(course);
     }
 
     public void delete(UUID ownerId, UUID courseId) {
         courses.delete(owned(ownerId, courseId));
+    }
+
+    private CourseResponse withCounts(Course course) {
+        List<LessonCount> counts = lessons.countByCourseIds(List.of(course.getId()));
+        return toResponse(course, counts.isEmpty() ? null : counts.getFirst());
+    }
+
+    private static CourseResponse toResponse(Course course, LessonCount count) {
+        return count == null
+                ? CourseResponse.from(course, 0, 0)
+                : CourseResponse.from(course, count.getTotal(), count.getCompleted());
     }
 
     private Course owned(UUID ownerId, UUID courseId) {

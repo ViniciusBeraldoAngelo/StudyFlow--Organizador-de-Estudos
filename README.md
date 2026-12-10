@@ -69,6 +69,13 @@ Para subir banco e API juntos em contêineres: `docker compose up --build`.
 | `PUT` | `/api/v1/courses/{id}` | Cookie | Altera nome, instituição, link, cor e data-alvo |
 | `PATCH` | `/api/v1/courses/{id}/status` | Cookie | Muda o status: `QUEUED`, `ACTIVE`, `PAUSED` ou `COMPLETED` |
 | `DELETE` | `/api/v1/courses/{id}` | Cookie | Exclui um curso |
+| `GET` | `/api/v1/courses/{id}/lessons` | Cookie | Aulas do curso, em ordem |
+| `POST` | `/api/v1/courses/{id}/lessons/preview` | Cookie | Lê um índice colado e mostra as aulas, sem salvar |
+| `POST` | `/api/v1/courses/{id}/lessons/import` | Cookie | Cria as aulas revisadas, depois das que já existem |
+| `PATCH` | `/api/v1/courses/{id}/lessons/{lessonId}` | Cookie | Renomeia uma aula |
+| `PUT` | `/api/v1/courses/{id}/lessons/order` | Cookie | Reordena as aulas |
+| `DELETE` | `/api/v1/courses/{id}/lessons/{lessonId}` | Cookie | Exclui uma aula |
+| `PUT` / `DELETE` | `/api/v1/courses/{id}/lessons/{lessonId}/completion` | Cookie | Marca ou desmarca a aula como concluída |
 
 **Sessão:** o JWT fica num cookie `HttpOnly`, `Secure` e `SameSite=Strict`, que o JavaScript da página não consegue ler. Toda requisição que altera dados precisa do cabeçalho `X-Requested-With`, a segunda camada contra CSRF. Por exemplo, com `curl`:
 
