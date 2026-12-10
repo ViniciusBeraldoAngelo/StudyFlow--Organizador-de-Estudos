@@ -1,21 +1,46 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { AppLayout } from './components/layout/AppLayout'
+import { ToastProvider } from './components/ui/ToastProvider'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { PublicOnly, RequireAuth } from './features/auth/routeGuards'
+import { CourseDetailPage } from './features/courses/CourseDetailPage'
+import { CourseFormPage } from './features/courses/CourseFormPage'
+import { CoursesPage } from './features/courses/CoursesPage'
+import { ImportLessonsPage } from './features/courses/ImportLessonsPage'
 import { HomePage } from './features/home/HomePage'
+import { createQueryClient } from './lib/queryClient'
 
 /** Routes of the app. The router itself is created in main.tsx, so tests can use a memory router. */
 function App() {
+  // One cache per app instance (and per test render).
+  const [queryClient] = useState(createQueryClient)
+
   return (
-    <AuthProvider>
-      <Routes>
-        <Route path="/entrar" element={<PublicOnly><LoginPage /></PublicOnly>} />
-        <Route path="/cadastro" element={<PublicOnly><RegisterPage /></PublicOnly>} />
-        <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/entrar" element={<PublicOnly><LoginPage /></PublicOnly>} />
+            <Route path="/cadastro" element={<PublicOnly><RegisterPage /></PublicOnly>} />
+            <Route element={<RequireAuth><Outlet /></RequireAuth>}>
+              <Route element={<AppLayout />}>
+                <Route index element={<HomePage />} />
+                <Route path="cursos" element={<CoursesPage />} />
+                <Route path="cursos/novo" element={<CourseFormPage />} />
+                <Route path="cursos/:id" element={<CourseDetailPage />} />
+                <Route path="cursos/:id/editar" element={<CourseFormPage />} />
+                <Route path="cursos/:id/importar" element={<ImportLessonsPage />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </QueryClientProvider>
   )
 }
 
