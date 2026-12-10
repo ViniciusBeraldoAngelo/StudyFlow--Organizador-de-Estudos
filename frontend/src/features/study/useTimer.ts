@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { useToast } from '../../components/ui/ToastContext'
 import { ApiError } from '../../lib/api'
 import { courseKeys } from '../courses/api'
-import { studyKeys, timerApi, type StopResult, type Timer, type TimerStatus } from './api'
-import { formatDuration } from './format'
+import { settingsApi, studyKeys, timerApi, type StopResult, type Timer, type TimerMode, type TimerStatus } from './api'
+import { formatDuration, pomodoroCount } from './format'
+import { unlockChime } from './chime'
 
 const LAST_COURSE_KEY = 'studyflow:lastCourse'
 
@@ -38,11 +39,24 @@ export function useTimerStatus() {
   })
 }
 
+/** Pomodoro lengths, auto-start and the last mode used (RF17, HU07). */
+export function useStudySettings() {
+  return useQuery({ queryKey: studyKeys.settings, queryFn: settingsApi.get, staleTime: 5 * 60_000 })
+}
+
+export type LiveTimer = {
+  /** Study seconds (RN11: Pomodoro breaks excluded). */
+  study: number
+  /** Pomodoro only: seconds done and left in the current phase. */
+  phaseElapsed: number
+  phaseRemaining: number
+}
+
 /**
- * Seconds shown on the stopwatch. The count starts from the server's number and adds the time passed
+ * What the timer shows right now. The count starts from the server's numbers and adds the time passed
  * since the answer arrived, so a phone with the wrong clock still shows the right time.
  */
-export function useElapsedSeconds(timer: Timer | null | undefined, receivedAt: number): number {
+export function useLiveTimer(timer: Timer | null | undefined, receivedAt: number): LiveTimer {
   const [now, setNow] = useState(() => Date.now())
   const running = Boolean(timer && !timer.paused)
 
@@ -52,12 +66,26 @@ export function useElapsedSeconds(timer: Timer | null | undefined, receivedAt: n
     return () => clearInterval(id)
   }, [running])
 
-  if (!timer) return 0
-  if (timer.paused) return timer.elapsedSeconds
-  return timer.elapsedSeconds + Math.max(0, Math.floor((Math.max(now, receivedAt) - receivedAt) / 1000))
+  if (!timer) return { study: 0, phaseElapsed: 0, phaseRemaining: 0 }
+  const passed = timer.paused ? 0 : Math.max(0, Math.floor((Math.max(now, receivedAt) - receivedAt) / 1000))
+  const pomodoro = timer.pomodoro
+  if (!pomodoro) return { study: timer.elapsedSeconds + passed, phaseElapsed: 0, phaseRemaining: 0 }
+
+  const phaseElapsed = Math.min(pomodoro.phaseLengthSeconds, pomodoro.phaseElapsedSeconds + passed)
+  const focusGain = pomodoro.phase === 'FOCUS' ? phaseElapsed - pomodoro.phaseElapsedSeconds : 0
+  return {
+    study: timer.elapsedSeconds + focusGain,
+    phaseElapsed,
+    phaseRemaining: pomodoro.phaseLengthSeconds - phaseElapsed,
+  }
 }
 
-/** Start, pause, resume, confirm, stop and discard, each updating the cached timer. */
+/** The stopwatch seconds only (free-mode screens). */
+export function useElapsedSeconds(timer: Timer | null | undefined, receivedAt: number): number {
+  return useLiveTimer(timer, receivedAt).study
+}
+
+/** Start, pause, resume, confirm, skip, interrupt and stop, each updating the cached timer. */
 export function useTimerActions() {
   const queryClient = useQueryClient()
   const toast = useToast()
@@ -75,31 +103,58 @@ export function useTimerActions() {
   }
 
   const start = useMutation({
-    mutationFn: ({ courseId, lessonId }: { courseId: string; lessonId: string | null }) => timerApi.start(courseId, lessonId),
+    mutationFn: ({ courseId, lessonId, mode }: { courseId: string; lessonId: string | null; mode: TimerMode }) => {
+      // A tap is the moment browsers allow sound, so the end-of-phase chime is prepared now.
+      if (mode === 'POMODORO') unlockChime()
+      return timerApi.start(courseId, lessonId, mode)
+    },
     onSuccess: (timer) => {
       rememberCourse(timer.courseId)
       setTimer(timer)
+      queryClient.setQueryData(studyKeys.settings, (current: unknown) =>
+        current && typeof current === 'object' ? { ...current, lastMode: timer.mode } : current,
+      )
     },
     onError,
   })
   const pause = useMutation({ mutationFn: timerApi.pause, onSuccess: setTimer, onError })
-  const resume = useMutation({ mutationFn: timerApi.resume, onSuccess: setTimer, onError })
+  const resume = useMutation({
+    mutationFn: () => {
+      unlockChime()
+      return timerApi.resume()
+    },
+    onSuccess: setTimer,
+    onError,
+  })
   const confirm = useMutation({ mutationFn: timerApi.confirm, onSuccess: setTimer, onError })
-
-  const stop = useMutation({
-    mutationFn: timerApi.stop,
-    onSuccess: (result: StopResult) => {
-      setTimer(null)
-      void queryClient.invalidateQueries({ queryKey: studyKeys.sessions })
-      void queryClient.invalidateQueries({ queryKey: courseKeys.all })
-      toast({
-        message: result.discarded
-          ? 'Sessões com menos de 1 minuto não são salvas.'
-          : `Sessão salva: ${formatDuration(result.elapsedSeconds)} de estudo.`,
-      })
+  const skipBreak = useMutation({ mutationFn: timerApi.skipBreak, onSuccess: setTimer, onError })
+  const interrupt = useMutation({
+    mutationFn: timerApi.interrupt,
+    onSuccess: (timer) => {
+      setTimer(timer)
+      toast({ message: 'Pomodoro interrompido: não conta como concluído, mas os minutos de foco valem como estudo.' })
     },
     onError,
   })
 
-  return { start, pause, resume, confirm, stop }
+  const stop = useMutation({
+    /** `quiet`: the caller shows its own summary instead of a toast. */
+    mutationFn: (_options?: { quiet?: boolean }) => timerApi.stop(),
+    onSuccess: (result: StopResult, options) => {
+      setTimer(null)
+      void queryClient.invalidateQueries({ queryKey: studyKeys.sessions })
+      void queryClient.invalidateQueries({ queryKey: courseKeys.all })
+      if (!options?.quiet) toast({ message: stopMessage(result) })
+    },
+    onError,
+  })
+
+  return { start, pause, resume, confirm, skipBreak, interrupt, stop }
+}
+
+/** What to tell the user after stopping. */
+export function stopMessage(result: StopResult): string {
+  if (result.discarded) return 'Sessões com menos de 1 minuto não são salvas.'
+  const pomodoros = result.session?.source === 'POMODORO' ? `${pomodoroCount(result.session.pomodorosCompleted)} · ` : ''
+  return `Sessão salva: ${pomodoros}${formatDuration(result.elapsedSeconds)} de estudo.`
 }

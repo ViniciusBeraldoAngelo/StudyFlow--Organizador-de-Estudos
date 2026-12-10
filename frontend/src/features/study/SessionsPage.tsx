@@ -7,7 +7,7 @@ import { useToast } from '../../components/ui/ToastContext'
 import { courseKeys } from '../courses/api'
 import { CourseGlyph } from '../courses/CourseGlyph'
 import { sessionsApi, studyKeys, type StudySession } from './api'
-import { dayLabel, formatDuration, formatTime, localDay, startOfWeek } from './format'
+import { dayLabel, formatDuration, formatTime, localDay, pomodoroCount, startOfWeek } from './format'
 
 /** Waits for the undo window of the toast before really deleting (Nielsen 3, user control). */
 const DELETE_DELAY_MS = 4600
@@ -141,7 +141,6 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-const SOURCE_LABEL = { TIMER: null, POMODORO: 'Pomodoro', MANUAL: 'Manual' } as const
 
 function SessionRow({ session, onDelete }: { session: StudySession; onDelete: () => void }) {
   const name = session.courseName ?? 'Curso excluído'
@@ -149,7 +148,7 @@ function SessionRow({ session, onDelete }: { session: StudySession; onDelete: ()
     `${formatTime(session.startedAt)}–${formatTime(session.endedAt)}`,
     formatDuration(session.durationSeconds),
     session.lessonTitle,
-    SOURCE_LABEL[session.source],
+    session.source === 'MANUAL' ? 'Manual' : session.source === 'POMODORO' ? pomodoroCount(session.pomodorosCompleted) : null,
   ]
     .filter(Boolean)
     .join(' · ')

@@ -49,3 +49,14 @@ export function startOfWeek(today: Date = new Date()): Date {
   start.setDate(start.getDate() - daysSinceMonday)
   return start
 }
+
+/** "1 pomodoro", "3 pomodoros". */
+export function pomodoroCount(count: number): string {
+  return `${count} ${count === 1 ? 'pomodoro' : 'pomodoros'}`
+}
+
+export const PHASE_LABELS = {
+  FOCUS: 'Foco',
+  SHORT_BREAK: 'Pausa curta',
+  LONG_BREAK: 'Pausa longa',
+} as const

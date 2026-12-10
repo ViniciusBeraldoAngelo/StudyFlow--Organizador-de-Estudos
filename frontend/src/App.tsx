@@ -12,8 +12,10 @@ import { CourseFormPage } from './features/courses/CourseFormPage'
 import { CoursesPage } from './features/courses/CoursesPage'
 import { ImportLessonsPage } from './features/courses/ImportLessonsPage'
 import { HomePage } from './features/home/HomePage'
+import { FocusPage } from './features/study/FocusPage'
 import { SessionFormPage } from './features/study/SessionFormPage'
 import { SessionsPage } from './features/study/SessionsPage'
+import { TimerEffects } from './features/study/TimerEffects'
 import { createQueryClient } from './lib/queryClient'
 
 /** Routes of the app. The router itself is created in main.tsx, so tests can use a memory router. */
@@ -28,7 +30,8 @@ function App() {
           <Routes>
             <Route path="/entrar" element={<PublicOnly><LoginPage /></PublicOnly>} />
             <Route path="/cadastro" element={<PublicOnly><RegisterPage /></PublicOnly>} />
-            <Route element={<RequireAuth><Outlet /></RequireAuth>}>
+            <Route element={<RequireAuth><TimerEffects /><Outlet /></RequireAuth>}>
+              <Route path="estudar" element={<FocusPage />} />
               <Route element={<AppLayout />}>
                 <Route index element={<HomePage />} />
                 <Route path="cursos" element={<CoursesPage />} />
