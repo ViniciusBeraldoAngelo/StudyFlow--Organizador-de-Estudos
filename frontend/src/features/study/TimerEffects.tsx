@@ -1,16 +1,18 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { useToast } from '../../components/ui/ToastContext'
-import { studyKeys, type PomodoroState } from './api'
+import { LessonNoteDialog } from '../courses/LessonNoteDialog'
+import { studyKeys, type PomodoroState, type StudySession } from './api'
 import { playChime } from './chime'
 import { formatDuration, formatTime } from './format'
 import { useLiveTimer, useTimerActions, useTimerStatus } from './useTimer'
 
 /**
  * Timer behaviour that must happen once, whatever the screen: the end-of-phase chime and message
- * (RF17), the "still studying?" question (RN04) and the notice of a session closed without an answer.
+ * (RF17), the "still studying?" question (RN04), the notice of a session closed without an answer, and
+ * the optional note right after stopping (HU03).
  */
 export function TimerEffects() {
   const status = useTimerStatus()
@@ -60,7 +62,15 @@ export function TimerEffects() {
     toast({ message: phaseMessage(pomodoro) })
   }, [pomodoro, toast])
 
-  if (!timer?.confirmationRequired) return null
+  // Set by "Parar"/"Encerrar" when a session was saved; cleared when the note is saved or skipped.
+  const notePrompt = useQuery<StudySession | null>({ queryKey: studyKeys.notePrompt, queryFn: () => null, enabled: false })
+  const closeNote = useCallback(() => queryClient.setQueryData(studyKeys.notePrompt, null), [queryClient])
+
+  if (!timer?.confirmationRequired) {
+    const saved = notePrompt.data
+    if (!saved) return null
+    return <LessonNoteDialog key={saved.id} courseId={saved.courseId} lessonId={saved.lessonId} savedSeconds={saved.durationSeconds} onClose={closeNote} />
+  }
 
   return (
     <Dialog

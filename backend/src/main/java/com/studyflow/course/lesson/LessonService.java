@@ -111,6 +111,13 @@ public class LessonService {
         return LessonResponse.from(lesson);
     }
 
+    /** RF08: writes, replaces or (with empty text) removes the lesson's note. */
+    public LessonResponse writeNote(UUID ownerId, UUID courseId, UUID lessonId, String text) {
+        Lesson lesson = ownedLesson(ownerId, courseId, lessonId);
+        lesson.writeNote(text, clock.instant());
+        return LessonResponse.from(lesson);
+    }
+
     private List<LessonResponse> ordered(UUID courseId) {
         return lessons.findByCourseIdOrderByPositionAsc(courseId).stream().map(LessonResponse::from).toList();
     }

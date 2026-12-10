@@ -80,4 +80,11 @@ public class LessonController {
             @PathVariable UUID lessonId) {
         return lessonService.reopen(CurrentUser.id(token), courseId, lessonId);
     }
+
+    /** RF08: the note about the lesson ("what I thought or learned"). Empty text removes it. */
+    @PutMapping("/{lessonId}/note")
+    public LessonResponse writeNote(@AuthenticationPrincipal Jwt token, @PathVariable UUID courseId,
+            @PathVariable UUID lessonId, @Valid @RequestBody LessonNoteRequest request) {
+        return lessonService.writeNote(CurrentUser.id(token), courseId, lessonId, request.text());
+    }
 }

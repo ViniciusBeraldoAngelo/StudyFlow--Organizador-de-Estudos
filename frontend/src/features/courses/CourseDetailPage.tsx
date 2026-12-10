@@ -9,6 +9,7 @@ import { useToast } from '../../components/ui/ToastContext'
 import { ApiError } from '../../lib/api'
 import { coursesApi, courseKeys, lessonsApi, type Course, type CourseStatus, type Lesson } from './api'
 import { CourseGlyph } from './CourseGlyph'
+import { LessonNoteDialog } from './LessonNoteDialog'
 import { formatDay, STATUS_LABELS } from './presentation'
 import { useStudySettings, useTimerActions, useTimerStatus } from '../study/useTimer'
 
@@ -245,26 +246,52 @@ function useLessonCompletion(course: Course) {
 
 function LessonRow({ course, lesson }: { course: Course; lesson: Lesson }) {
   const setCompleted = useLessonCompletion(course)
+  const [writing, setWriting] = useState(false)
   return (
     <li className="border-b border-slate-100 last:border-b-0">
-      <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 transition hover:bg-slate-50">
-        <input type="checkbox" checked={lesson.completed} onChange={(event) => setCompleted(lesson, event.target.checked)} className="peer sr-only" />
-        <span
-          aria-hidden="true"
-          style={lesson.completed ? { backgroundColor: course.color, borderColor: course.color } : undefined}
-          className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 transition duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600 peer-active:scale-90"
-        >
-          {lesson.completed && (
-            <svg viewBox="0 0 24 24" className="animate-pop size-4" fill="none" stroke="white" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12l5 5 9-10" />
+      <div className="flex items-center pr-2 transition hover:bg-slate-50">
+        <label className="flex min-h-14 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-4">
+          <input type="checkbox" checked={lesson.completed} onChange={(event) => setCompleted(lesson, event.target.checked)} className="peer sr-only" />
+          <span
+            aria-hidden="true"
+            style={lesson.completed ? { backgroundColor: course.color, borderColor: course.color } : undefined}
+            className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 transition duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600 peer-active:scale-90"
+          >
+            {lesson.completed && (
+              <svg viewBox="0 0 24 24" className="animate-pop size-4" fill="none" stroke="white" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12l5 5 9-10" />
+              </svg>
+            )}
+          </span>
+          <span className="w-6 shrink-0 text-right text-xs font-bold text-slate-400 tabular-nums">{lesson.position}</span>
+          <span className={`flex-1 transition-colors ${lesson.completed ? 'text-slate-400 line-through decoration-slate-300' : 'text-slate-800'}`}>
+            {lesson.title}
+          </span>
+        </label>
+        {lesson.note ? (
+          <button
+            type="button"
+            onClick={() => setWriting(true)}
+            aria-label={`Editar anotação da aula ${lesson.position}`}
+            className="min-h-9 shrink-0 rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 active:scale-95"
+          >
+            Anotação
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setWriting(true)}
+            aria-label={`Escrever anotação da aula ${lesson.position}`}
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 active:scale-90"
+          >
+            <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16z" />
             </svg>
-          )}
-        </span>
-        <span className="w-6 shrink-0 text-right text-xs font-bold text-slate-400 tabular-nums">{lesson.position}</span>
-        <span className={`flex-1 transition-colors ${lesson.completed ? 'text-slate-400 line-through decoration-slate-300' : 'text-slate-800'}`}>
-          {lesson.title}
-        </span>
-      </label>
+          </button>
+        )}
+      </div>
+      {lesson.note && <p className="line-clamp-2 pr-4 pb-3 pl-[4.75rem] text-sm whitespace-pre-line text-slate-500">{lesson.note}</p>}
+      {writing && <LessonNoteDialog courseId={course.id} lessonId={lesson.id} onClose={() => setWriting(false)} />}
     </li>
   )
 }

@@ -76,6 +76,7 @@ Para subir banco e API juntos em contêineres: `docker compose up --build`.
 | `PUT` | `/api/v1/courses/{id}/lessons/order` | Cookie | Reordena as aulas |
 | `DELETE` | `/api/v1/courses/{id}/lessons/{lessonId}` | Cookie | Exclui uma aula |
 | `PUT` / `DELETE` | `/api/v1/courses/{id}/lessons/{lessonId}/completion` | Cookie | Marca ou desmarca a aula como concluída |
+| `PUT` | `/api/v1/courses/{id}/lessons/{lessonId}/note` | Cookie | Escreve, troca ou (com texto vazio) apaga a anotação da aula |
 | `GET` | `/api/v1/timer` | Cookie | Cronômetro em andamento (ou nenhum) |
 | `POST` | `/api/v1/timer` | Cookie | Inicia o cronômetro num curso (aula opcional), no modo `FREE` ou `POMODORO`; só um por vez |
 | `POST` | `/api/v1/timer/pause` · `/resume` | Cookie | Pausa e retoma (pausas não contam como estudo) |
