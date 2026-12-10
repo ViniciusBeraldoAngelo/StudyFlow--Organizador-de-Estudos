@@ -10,6 +10,7 @@ import { ApiError } from '../../lib/api'
 import { coursesApi, courseKeys, lessonsApi, type Course, type CourseStatus, type Lesson } from './api'
 import { CourseGlyph } from './CourseGlyph'
 import { formatDay, STATUS_LABELS } from './presentation'
+import { useTimerActions, useTimerStatus } from '../study/useTimer'
 
 export function CourseDetailPage() {
   const { id = '' } = useParams()
@@ -86,7 +87,9 @@ function CourseDetail({ course, lessons }: { course: Course; lessons: LessonsQue
           </div>
         </dl>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <StudyCourseButton course={course} nextLessonId={lessons.data?.find((lesson) => !lesson.completed)?.id ?? null} />
+
+        <div className="mt-2 flex flex-wrap gap-2">
           {course.link && (
             <a
               href={course.link}
@@ -103,7 +106,7 @@ function CourseDetail({ course, lessons }: { course: Course; lessons: LessonsQue
           )}
           <Link
             to={`/cursos/${course.id}/importar`}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-3 font-bold whitespace-nowrap text-white shadow-[0_10px_20px_-12px_rgba(37,99,235,0.9)] transition hover:bg-blue-700 active:scale-[0.97]"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-3 font-bold whitespace-nowrap transition hover:bg-slate-50 active:scale-[0.97]"
           >
             Importar aulas
           </Link>
@@ -121,6 +124,34 @@ function CourseDetail({ course, lessons }: { course: Course; lessons: LessonsQue
 
       <CourseActions course={course} />
     </main>
+  )
+}
+
+/** Starts the timer on this course and its next unfinished lesson in one tap (RF05). */
+function StudyCourseButton({ course, nextLessonId }: { course: Course; nextLessonId: string | null }) {
+  const status = useTimerStatus()
+  const { start } = useTimerActions()
+  const running = status.data?.timer
+  const runningHere = running?.courseId === course.id
+
+  if (running) {
+    return (
+      <p className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        {runningHere ? 'O cronômetro está contando para este curso.' : 'Já tem um cronômetro rodando. Pare o atual para estudar este curso.'}
+      </p>
+    )
+  }
+  return (
+    <Button
+      onClick={() => start.mutate({ courseId: course.id, lessonId: nextLessonId })}
+      loading={start.isPending}
+      className="mt-4 w-full"
+    >
+      <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
+        <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+      </svg>
+      Estudar agora
+    </Button>
   )
 }
 

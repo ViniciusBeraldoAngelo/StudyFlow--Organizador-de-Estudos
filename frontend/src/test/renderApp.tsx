@@ -11,7 +11,9 @@ type MockResponse = { status: number; body?: unknown }
  * A route may be a function, for answers that change as the test goes (server state).
  * Returns the mock, so tests can check what was sent.
  */
-export function mockApi(routes: Record<string, MockResponse | (() => MockResponse)>) {
+export function mockApi(input: Record<string, MockResponse | (() => MockResponse)>) {
+  // Signed-in screens always ask for the running timer; by default there is none.
+  const routes: Record<string, MockResponse | (() => MockResponse)> = { 'GET /timer': { status: 200, body: { timer: null, autoStopped: null } }, ...input }
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString()
     const key = `${init?.method ?? 'GET'} ${url.replace('/api/v1', '')}`

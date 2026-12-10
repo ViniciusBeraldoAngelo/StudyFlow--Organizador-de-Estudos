@@ -12,6 +12,8 @@ import { CourseFormPage } from './features/courses/CourseFormPage'
 import { CoursesPage } from './features/courses/CoursesPage'
 import { ImportLessonsPage } from './features/courses/ImportLessonsPage'
 import { HomePage } from './features/home/HomePage'
+import { SessionFormPage } from './features/study/SessionFormPage'
+import { SessionsPage } from './features/study/SessionsPage'
 import { createQueryClient } from './lib/queryClient'
 
 /** Routes of the app. The router itself is created in main.tsx, so tests can use a memory router. */
@@ -34,6 +36,9 @@ function App() {
                 <Route path="cursos/:id" element={<CourseDetailPage />} />
                 <Route path="cursos/:id/editar" element={<CourseFormPage />} />
                 <Route path="cursos/:id/importar" element={<ImportLessonsPage />} />
+                <Route path="sessoes" element={<SessionsPage />} />
+                <Route path="sessoes/nova" element={<SessionFormPage />} />
+                <Route path="sessoes/:id/editar" element={<SessionFormPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
