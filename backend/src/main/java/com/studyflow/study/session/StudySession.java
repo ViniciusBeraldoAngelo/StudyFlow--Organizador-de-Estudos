@@ -60,7 +60,7 @@ public class StudySession {
     }
 
     public StudySession(UUID userId, UUID courseId, UUID lessonId, Instant startedAt, Instant endedAt,
-            int durationSeconds, SessionSource source, Instant now) {
+            int durationSeconds, SessionSource source, int pomodorosCompleted, Instant now) {
         if (durationSeconds < MIN_SECONDS) {
             throw new IllegalArgumentException("A session lasts at least one minute");
         }
@@ -71,6 +71,7 @@ public class StudySession {
         this.endedAt = endedAt;
         this.durationSeconds = durationSeconds;
         this.source = source;
+        this.pomodorosCompleted = pomodorosCompleted;
         this.createdAt = now;
         this.updatedAt = now;
     }

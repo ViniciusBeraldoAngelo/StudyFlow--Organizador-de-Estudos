@@ -77,14 +77,16 @@ Para subir banco e API juntos em contêineres: `docker compose up --build`.
 | `DELETE` | `/api/v1/courses/{id}/lessons/{lessonId}` | Cookie | Exclui uma aula |
 | `PUT` / `DELETE` | `/api/v1/courses/{id}/lessons/{lessonId}/completion` | Cookie | Marca ou desmarca a aula como concluída |
 | `GET` | `/api/v1/timer` | Cookie | Cronômetro em andamento (ou nenhum) |
-| `POST` | `/api/v1/timer` | Cookie | Inicia o cronômetro num curso (aula opcional); só um por vez |
+| `POST` | `/api/v1/timer` | Cookie | Inicia o cronômetro num curso (aula opcional), no modo `FREE` ou `POMODORO`; só um por vez |
 | `POST` | `/api/v1/timer/pause` · `/resume` | Cookie | Pausa e retoma (pausas não contam como estudo) |
+| `POST` | `/api/v1/timer/skip-break` · `/interrupt` | Cookie | Pomodoro: pula a pausa · interrompe o pomodoro (não conta como concluído, mas os minutos contam) |
 | `POST` | `/api/v1/timer/confirm` | Cookie | Responde "ainda estudando?" depois de 4 horas |
 | `POST` | `/api/v1/timer/stop` | Cookie | Para e salva a sessão (menos de 1 minuto não é salva) |
 | `DELETE` | `/api/v1/timer` | Cookie | Descarta o cronômetro sem salvar |
 | `GET` | `/api/v1/sessions?from=&to=&courseId=` | Cookie | Sessões de estudo (padrão: últimos 30 dias, no fuso do usuário) |
 | `POST` | `/api/v1/sessions` | Cookie | Lança uma sessão manualmente |
 | `PUT` / `DELETE` | `/api/v1/sessions/{id}` | Cookie | Corrige ou exclui uma sessão |
+| `GET` / `PUT` | `/api/v1/settings/study` | Cookie | Durações do Pomodoro, início automático da próxima fase e último modo usado |
 
 **Sessão:** o JWT fica num cookie `HttpOnly`, `Secure` e `SameSite=Strict`, que o JavaScript da página não consegue ler. Toda requisição que altera dados precisa do cabeçalho `X-Requested-With`, a segunda camada contra CSRF. Por exemplo, com `curl`:
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.studyflow.course.CourseResponse;
 import com.studyflow.study.session.SessionSource;
 import com.studyflow.study.session.StudySessionResponse;
+import com.studyflow.study.settings.StudySettingsResponse;
 import com.studyflow.support.MutableClock;
 import com.studyflow.support.PostgresIntegrationTest;
 import java.time.Clock;
@@ -204,6 +205,102 @@ class TimerApiTests extends PostgresIntegrationTest {
         assertThat(discarded.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(sessions()).isEmpty();
         assertThat(stopRaw().getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void pomodoroCountsOnlyFocusAndRecordsTheFinishedPomodoros() {
+        TimerResponse started = startPomodoro().getBody();
+        assertThat(started.mode()).isEqualTo(TimerMode.POMODORO);
+        assertThat(started.pomodoro().phase()).isEqualTo(PomodoroPhase.FOCUS);
+        assertThat(started.pomodoro().phaseLengthSeconds()).isEqualTo(25 * 60);
+        assertThat(started.pomodoro().autoStart()).isFalse();
+
+        CLOCK.advance(Duration.ofMinutes(40));
+        TimerResponse waiting = status().timer();
+        assertThat(waiting.pomodoro().phase()).isEqualTo(PomodoroPhase.SHORT_BREAK);
+        assertThat(waiting.pomodoro().completed()).isEqualTo(1);
+        assertThat(waiting.paused()).as("the break waits for Começar").isTrue();
+        assertThat(waiting.elapsedSeconds()).isEqualTo(25 * 60);
+
+        action("/skip-break");
+        CLOCK.advance(Duration.ofMinutes(10));
+        TimerResponse interrupted = action("/interrupt").getBody();
+        assertThat(interrupted.pomodoro().completed()).as("RN12").isEqualTo(1);
+        assertThat(interrupted.elapsedSeconds()).isEqualTo(35 * 60);
+
+        StudySessionResponse saved = stop().getBody().session();
+        assertThat(saved.source()).isEqualTo(SessionSource.POMODORO);
+        assertThat(saved.pomodorosCompleted()).isEqualTo(1);
+        assertThat(saved.durationSeconds()).isEqualTo(35 * 60);
+    }
+
+    @Test
+    void pomodoroUsesTheSavedSettingsAndTheModeIsRemembered() {
+        assertThat(settings().lastMode()).isEqualTo(TimerMode.FREE);
+        ResponseEntity<StudySettingsResponse> saved = api().put()
+                .uri("/api/v1/settings/study")
+                .header(HttpHeaders.COOKIE, session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("focusMinutes", 50, "shortBreakMinutes", 10, "longBreakMinutes", 30, "autoStartNextPhase", true))
+                .retrieve()
+                .toEntity(StudySettingsResponse.class);
+        assertThat(saved.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        TimerResponse started = startPomodoro().getBody();
+
+        assertThat(started.pomodoro().phaseLengthSeconds()).isEqualTo(50 * 60);
+        assertThat(started.pomodoro().autoStart()).isTrue();
+        assertThat(settings().lastMode()).isEqualTo(TimerMode.POMODORO);
+        CLOCK.advance(Duration.ofMinutes(55));
+        TimerResponse onBreak = status().timer();
+        assertThat(onBreak.pomodoro().phase()).isEqualTo(PomodoroPhase.SHORT_BREAK);
+        assertThat(onBreak.paused()).isFalse();
+        assertThat(onBreak.pomodoro().phaseElapsedSeconds()).isEqualTo(5 * 60);
+    }
+
+    @Test
+    void settingsAreValidated() {
+        ResponseEntity<Map> refused = api().put()
+                .uri("/api/v1/settings/study")
+                .header(HttpHeaders.COOKIE, session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("focusMinutes", 2, "shortBreakMinutes", 5, "longBreakMinutes", 15, "autoStartNextPhase", false))
+                .retrieve()
+                .toEntity(Map.class);
+
+        assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(refused.getBody().get("errors").toString()).contains("focusMinutes");
+        assertThat(settings().focusMinutes()).isEqualTo(25);
+    }
+
+    @Test
+    void freeTimersRefusePomodoroActions() {
+        start(courseId, null);
+        ResponseEntity<Map> skip = api().post()
+                .uri("/api/v1/timer/skip-break")
+                .header(HttpHeaders.COOKIE, session)
+                .retrieve()
+                .toEntity(Map.class);
+        assertThat(skip.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(status().timer().pomodoro()).isNull();
+    }
+
+    private ResponseEntity<TimerResponse> startPomodoro() {
+        return api().post()
+                .uri("/api/v1/timer")
+                .header(HttpHeaders.COOKIE, session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("courseId", courseId, "mode", "POMODORO"))
+                .retrieve()
+                .toEntity(TimerResponse.class);
+    }
+
+    private StudySettingsResponse settings() {
+        return api().get()
+                .uri("/api/v1/settings/study")
+                .header(HttpHeaders.COOKIE, session)
+                .retrieve()
+                .body(StudySettingsResponse.class);
     }
 
     private ResponseEntity<TimerResponse> start(UUID course, UUID lesson) {
