@@ -17,14 +17,14 @@ class ActiveTimerTest {
     @Test
     void countsTheTimeSinceTheStart() {
         assertThat(timer.studySeconds(START.plusSeconds(90))).isEqualTo(90);
-        assertThat(timer.isPaused()).isFalse();
+        assertThat(timer.isPaused(at(0))).isFalse();
     }
 
     @Test
     void leavesPausesOut() {
         timer.pause(at(10));
         assertThat(timer.studySeconds(at(40))).isEqualTo(600);
-        assertThat(timer.isPaused()).isTrue();
+        assertThat(timer.isPaused(at(0))).isTrue();
 
         timer.resume(at(40));
         assertThat(timer.studySeconds(at(50))).isEqualTo(20 * 60);

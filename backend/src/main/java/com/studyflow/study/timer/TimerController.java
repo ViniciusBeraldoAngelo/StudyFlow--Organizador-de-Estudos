@@ -50,6 +50,16 @@ public class TimerController {
         return timerService.confirm(CurrentUser.id(token));
     }
 
+    @PostMapping("/skip-break")
+    public TimerResponse skipBreak(@AuthenticationPrincipal Jwt token) {
+        return timerService.skipBreak(CurrentUser.id(token));
+    }
+
+    @PostMapping("/interrupt")
+    public TimerResponse interrupt(@AuthenticationPrincipal Jwt token) {
+        return timerService.interrupt(CurrentUser.id(token));
+    }
+
     @PostMapping("/stop")
     public StopTimerResponse stop(@AuthenticationPrincipal Jwt token) {
         return timerService.stop(CurrentUser.id(token));

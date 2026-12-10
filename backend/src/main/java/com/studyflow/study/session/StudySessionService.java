@@ -86,7 +86,7 @@ public class StudySessionService {
         }
 
         StudySession session = sessions.save(new StudySession(userId, request.courseId(), request.lessonId(),
-                start, end, seconds, SessionSource.MANUAL, clock.instant()));
+                start, end, seconds, SessionSource.MANUAL, 0, clock.instant()));
         return describe(userId, session);
     }
 
