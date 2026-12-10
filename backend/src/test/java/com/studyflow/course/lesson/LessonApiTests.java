@@ -235,6 +235,53 @@ class LessonApiTests extends PostgresIntegrationTest {
         });
     }
 
+    @Test
+    void aLessonCanHaveANoteThatIsEditedLater() {
+        LessonResponse lesson = importTitles("Week 4 – Memory").getFirst();
+        assertThat(lesson.note()).isNull();
+
+        ResponseEntity<LessonResponse> written = writeNote(lesson.id(), "  Ponteiros fizeram sentido com o swap.  ");
+        assertThat(written.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(written.getBody().note()).isEqualTo("Ponteiros fizeram sentido com o swap.");
+        assertThat(written.getBody().noteUpdatedAt()).isNotNull();
+
+        writeNote(lesson.id(), "Revisar malloc e free.");
+        assertThat(list().getFirst().note()).isEqualTo("Revisar malloc e free.");
+
+        LessonResponse cleared = writeNote(lesson.id(), "   ").getBody();
+        assertThat(cleared.note()).isNull();
+        assertThat(cleared.noteUpdatedAt()).isNull();
+    }
+
+    @Test
+    void notesHaveALimitAndStayPrivate() {
+        LessonResponse lesson = importTitles("A").getFirst();
+
+        ResponseEntity<Map> tooLong = put(lessonsPath() + "/" + lesson.id() + "/note", Map.of("text", "x".repeat(2001)));
+        ResponseEntity<Map> stranger = api().put()
+                .uri(lessonsPath() + "/" + lesson.id() + "/note")
+                .header(HttpHeaders.COOKIE, newSession())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("text", "invasão"))
+                .retrieve()
+                .toEntity(Map.class);
+
+        assertThat(tooLong.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(tooLong.getBody().get("errors").toString()).contains("no máximo 2.000 caracteres");
+        assertThat(stranger.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(list().getFirst().note()).isNull();
+    }
+
+    private ResponseEntity<LessonResponse> writeNote(UUID lessonId, String text) {
+        return api().put()
+                .uri(lessonsPath() + "/" + lessonId + "/note")
+                .header(HttpHeaders.COOKIE, session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("text", text))
+                .retrieve()
+                .toEntity(LessonResponse.class);
+    }
+
     private String lessonsPath() {
         return "/api/v1/courses/" + courseId + "/lessons";
     }

@@ -144,6 +144,8 @@ export function useTimerActions() {
       setTimer(null)
       void queryClient.invalidateQueries({ queryKey: studyKeys.sessions })
       void queryClient.invalidateQueries({ queryKey: courseKeys.all })
+      // HU03: right after stopping, offer to write about the lesson.
+      if (result.session) queryClient.setQueryData(studyKeys.notePrompt, result.session)
       if (!options?.quiet) toast({ message: stopMessage(result) })
     },
     onError,

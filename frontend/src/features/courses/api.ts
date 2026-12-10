@@ -32,6 +32,9 @@ export type Lesson = {
   position: number
   completed: boolean
   completedAt: string | null
+  /** RF08: what the user thought or learned, or null. */
+  note: string | null
+  noteUpdatedAt: string | null
 }
 
 export type LessonPreview = { titles: string[]; skippedLines: number }
@@ -56,6 +59,8 @@ export const lessonsApi = {
     apiRequest<Lesson>(`/courses/${courseId}/lessons/${lessonId}/completion`, { method: 'PUT' }),
   reopen: (courseId: string, lessonId: string) =>
     apiRequest<Lesson>(`/courses/${courseId}/lessons/${lessonId}/completion`, { method: 'DELETE' }),
+  writeNote: (courseId: string, lessonId: string, text: string) =>
+    apiRequest<Lesson>(`/courses/${courseId}/lessons/${lessonId}/note`, { method: 'PUT', body: { text } }),
 }
 
 /** React Query cache keys, in one place so invalidations match the queries. */

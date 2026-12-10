@@ -22,8 +22,8 @@ const course: Course = {
 }
 const redes: Course = { ...course, id: 'c2', name: 'Conceitos Básicos de Redes', color: '#0D9488' }
 const lessons: Lesson[] = [
-  { id: 'l1', title: 'Semana 0 – Scratch', position: 1, completed: true, completedAt: '2026-12-02T10:00:00Z' },
-  { id: 'l2', title: 'Semana 1 – C', position: 2, completed: false, completedAt: null },
+  { id: 'l1', title: 'Semana 0 – Scratch', position: 1, completed: true, completedAt: '2026-12-02T10:00:00Z', note: null, noteUpdatedAt: null },
+  { id: 'l2', title: 'Semana 1 – C', position: 2, completed: false, completedAt: null, note: null, noteUpdatedAt: null },
 ]
 
 function timer(overrides: Partial<Timer> = {}): Timer {

@@ -14,6 +14,8 @@ import java.util.UUID;
 @Table(name = "lessons")
 public class Lesson {
 
+    public static final int MAX_NOTE_LENGTH = 2000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -33,6 +35,13 @@ public class Lesson {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /** RF08: what the user thought or learned. Null when there is none. */
+    @Column(length = MAX_NOTE_LENGTH)
+    private String note;
+
+    @Column(name = "note_updated_at")
+    private Instant noteUpdatedAt;
 
     protected Lesson() {
         // required by JPA
@@ -64,6 +73,13 @@ public class Lesson {
         completedAt = null;
     }
 
+    /** RF08: writes or replaces the note. Blank text removes it. */
+    public void writeNote(String text, Instant now) {
+        String trimmed = text == null ? "" : text.strip();
+        this.note = trimmed.isEmpty() ? null : trimmed;
+        this.noteUpdatedAt = this.note == null ? null : now;
+    }
+
     public boolean isCompleted() {
         return completedAt != null;
     }
@@ -86,5 +102,13 @@ public class Lesson {
 
     public Instant getCompletedAt() {
         return completedAt;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public Instant getNoteUpdatedAt() {
+        return noteUpdatedAt;
     }
 }

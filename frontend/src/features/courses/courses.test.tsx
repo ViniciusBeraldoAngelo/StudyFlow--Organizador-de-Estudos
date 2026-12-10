@@ -26,9 +26,9 @@ function course(overrides: Partial<Course>): Course {
 const cs50 = course({})
 const sql = course({ id: 'c2', name: "CS50's Introduction to Databases with SQL", status: 'QUEUED', color: '#D97706', lessonCount: 0, completedLessonCount: 0, progress: 0, targetDate: null })
 const lessons: Lesson[] = [
-  { id: 'l1', title: 'Semana 0 – Scratch', position: 1, completed: true, completedAt: '2026-12-02T10:00:00Z' },
-  { id: 'l2', title: 'Semana 1 – C', position: 2, completed: false, completedAt: null },
-  { id: 'l3', title: 'Semana 2 – Arrays', position: 3, completed: false, completedAt: null },
+  { id: 'l1', title: 'Semana 0 – Scratch', position: 1, completed: true, completedAt: '2026-12-02T10:00:00Z', note: null, noteUpdatedAt: null },
+  { id: 'l2', title: 'Semana 1 – C', position: 2, completed: false, completedAt: null, note: null, noteUpdatedAt: null },
+  { id: 'l3', title: 'Semana 2 – Arrays', position: 3, completed: false, completedAt: null, note: null, noteUpdatedAt: null },
 ]
 
 function bodyOf(fetchMock: ReturnType<typeof mockApi>, method: string, path: string) {

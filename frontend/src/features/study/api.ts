@@ -97,4 +97,6 @@ export const studyKeys = {
   timer: ['timer'] as const,
   sessions: ['sessions'] as const,
   settings: ['settings', 'study'] as const,
+  /** The session that was just saved, waiting for its optional note (RF08). */
+  notePrompt: ['notePrompt'] as const,
 }
