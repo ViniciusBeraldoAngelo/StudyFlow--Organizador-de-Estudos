@@ -77,7 +77,8 @@ afterEach(() => {
 
 describe('timer bar', () => {
   it('is visible on every screen while a timer runs, with course and time', async () => {
-    mockApi({ ...signedIn, 'GET /timer': running(timer()), 'GET /courses': { status: 200, body: [course] } })
+    // Paused, so the clock does not move while the test reads it.
+    mockApi({ ...signedIn, 'GET /timer': running(timer({ paused: true })), 'GET /courses': { status: 200, body: [course] } })
     renderApp('/cursos')
 
     const bar = await screen.findByRole('region', { name: 'Cronômetro em andamento' })

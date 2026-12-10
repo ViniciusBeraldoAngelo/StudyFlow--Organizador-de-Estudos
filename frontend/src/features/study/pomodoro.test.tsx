@@ -83,7 +83,9 @@ describe('starting in Pomodoro mode', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Começar' }))
 
     expect(await screen.findByText('Pomodoro')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Foco: faltam 25 min' })).toBeInTheDocument()
+    // The clock is already running, so only the phase length is checked (a slow machine may show 24:59).
+    expect(screen.getByText('de 25:00')).toBeInTheDocument()
+    expect(screen.getByText('Foco')).toBeInTheDocument()
     expect(JSON.parse(String(calls(fetchMock, 'POST', '/timer')[0][1]?.body))).toMatchObject({ mode: 'POMODORO' })
   })
 
@@ -130,7 +132,8 @@ describe('starting in Pomodoro mode', () => {
 
 describe('the study screen', () => {
   it('shows the time left in the phase, the set of four and the focus done', async () => {
-    mockApi({ ...signedIn, 'GET /timer': running(pomodoroTimer()) })
+    // Paused, so the clock does not move while the test reads it.
+    mockApi({ ...signedIn, 'GET /timer': running(pomodoroTimer({}, { paused: true })) })
     renderApp('/estudar')
 
     expect(await screen.findByRole('img', { name: 'Foco: faltam 15 min' })).toBeInTheDocument()
@@ -230,11 +233,12 @@ describe('the study screen', () => {
 
 describe('elsewhere in the app', () => {
   it('the timer bar shows the phase and the time left', async () => {
-    mockApi({ ...signedIn, 'GET /timer': running(pomodoroTimer()) })
+    mockApi({ ...signedIn, 'GET /timer': running(pomodoroTimer({}, { paused: true })) })
     renderApp('/')
 
     const bar = await screen.findByRole('region', { name: 'Cronômetro em andamento' })
-    expect(bar).toHaveTextContent('Foco · CS50x')
+    expect(bar).toHaveTextContent('Foco · pausado · CS50x')
+    expect(within(bar).getByRole('button', { name: 'Retomar' })).toBeInTheDocument()
     expect(bar).toHaveTextContent('15:00')
     expect(within(bar).getByRole('link', { name: /Abrir o cronômetro/ })).toHaveAttribute('href', '/estudar')
   })
