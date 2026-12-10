@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AuthContext, type AuthContextValue, type AuthState } from './AuthContext'
 import { authApi } from './authApi'
@@ -8,6 +9,7 @@ import { authApi } from './authApi'
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading', user: null })
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     let cancelled = false
@@ -40,9 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout()
     } finally {
       // Even if the request fails, leave the app; the cookie expires on its own.
+      // Cached data belongs to this user, so it goes too (RN10).
+      queryClient.clear()
       setState({ status: 'signedOut', user: null })
     }
-  }, [])
+  }, [queryClient])
 
   const value = useMemo<AuthContextValue>(
     () => ({ ...state, signIn, signUp, signOut }),

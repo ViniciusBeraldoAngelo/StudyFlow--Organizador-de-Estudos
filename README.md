@@ -23,7 +23,7 @@ Requisitos completos, regras de negócio e decisões de arquitetura: [`docs/requ
 | --- | --- |
 | Backend | Java 21, Spring Boot 4, Spring Data JPA, Flyway |
 | Banco de dados | PostgreSQL 17 |
-| Front-end | React, TypeScript, Vite, Tailwind CSS |
+| Front-end | React, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router |
 | Testes | JUnit, Testcontainers, Vitest, Testing Library |
 | Infraestrutura | Docker, GitHub Actions, AWS |
 

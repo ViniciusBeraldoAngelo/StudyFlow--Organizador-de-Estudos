@@ -8,14 +8,16 @@ type MockResponse = { status: number; body?: unknown }
 
 /**
  * Replaces fetch with a function that answers by "METHOD /path".
+ * A route may be a function, for answers that change as the test goes (server state).
  * Returns the mock, so tests can check what was sent.
  */
-export function mockApi(routes: Record<string, MockResponse>) {
+export function mockApi(routes: Record<string, MockResponse | (() => MockResponse)>) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString()
     const key = `${init?.method ?? 'GET'} ${url.replace('/api/v1', '')}`
-    const route = routes[key]
-    if (!route) throw new TypeError(`No mock for ${key}`)
+    const entry = routes[key]
+    if (!entry) throw new TypeError(`No mock for ${key}`)
+    const route = typeof entry === 'function' ? entry() : entry
     return new Response(route.body === undefined ? null : JSON.stringify(route.body), {
       status: route.status,
       headers: { 'Content-Type': 'application/json' },
