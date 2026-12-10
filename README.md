@@ -55,6 +55,8 @@ docker compose up --build
 
 Na primeira vez demora alguns minutos, porque as imagens são montadas. Depois, abra **http://localhost:8080**.
 
+No Windows, dá para fazer tudo com dois cliques: **`iniciar.bat`** abre o Docker Desktop se precisar, sobe tudo, espera a API ficar pronta e abre o navegador. **`parar.bat`** desliga.
+
 Já existe uma **conta de demonstração** com os quatro cursos, algumas aulas concluídas e uma semana de sessões:
 
 | E-mail | Senha |
