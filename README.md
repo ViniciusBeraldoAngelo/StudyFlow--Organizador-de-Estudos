@@ -63,6 +63,12 @@ Para subir banco e API juntos em contêineres: `docker compose up --build`.
 | `POST` | `/api/v1/auth/login` | — | Entra com e-mail e senha e abre a sessão |
 | `POST` | `/api/v1/auth/logout` | — | Encerra a sessão (apaga o cookie) |
 | `GET` | `/api/v1/users/me` | Cookie | Dados da conta conectada |
+| `GET` | `/api/v1/courses?status=ACTIVE` | Cookie | Cursos do usuário (filtro de status opcional) |
+| `POST` | `/api/v1/courses` | Cookie | Cadastra um curso (só o nome é obrigatório) |
+| `GET` | `/api/v1/courses/{id}` | Cookie | Um curso |
+| `PUT` | `/api/v1/courses/{id}` | Cookie | Altera nome, instituição, link, cor e data-alvo |
+| `PATCH` | `/api/v1/courses/{id}/status` | Cookie | Muda o status: `QUEUED`, `ACTIVE`, `PAUSED` ou `COMPLETED` |
+| `DELETE` | `/api/v1/courses/{id}` | Cookie | Exclui um curso |
 
 **Sessão:** o JWT fica num cookie `HttpOnly`, `Secure` e `SameSite=Strict`, que o JavaScript da página não consegue ler. Toda requisição que altera dados precisa do cabeçalho `X-Requested-With`, a segunda camada contra CSRF. Por exemplo, com `curl`:
 
