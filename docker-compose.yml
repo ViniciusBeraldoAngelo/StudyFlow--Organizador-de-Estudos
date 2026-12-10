@@ -1,3 +1,6 @@
+# Local environment: database, API and the web app.
+#   docker compose up --build   →   http://localhost:8080
+# It comes with a demo account (demo@studyflow.app / estudar123). STUDYFLOW_DEMO=false turns it off.
 services:
   db:
     image: postgres:17-alpine
@@ -24,8 +27,19 @@ services:
       DB_URL: jdbc:postgresql://db:5432/studyflow
       DB_USERNAME: ${DB_USERNAME:-studyflow}
       DB_PASSWORD: ${DB_PASSWORD:-studyflow}
+      # Local only: plain HTTP, so the session cookie cannot be HTTPS-only. Production keeps it true.
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      STUDYFLOW_DEMO: ${STUDYFLOW_DEMO:-true}
     ports:
-      - "8080:8080"
+      # The app reaches the API through the web container; this port is for calling it directly.
+      - "8081:8080"
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
 
 volumes:
   db-data:
