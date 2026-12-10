@@ -82,10 +82,10 @@ describe('starting in Pomodoro mode', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Começar' }))
 
-    expect(await screen.findByText('Pomodoro')).toBeInTheDocument()
-    // The clock is already running, so only the phase length is checked (a slow machine may show 24:59).
-    expect(screen.getByText('de 25:00')).toBeInTheDocument()
+    // The study screen opens. Its clock is already running, so only the phase length is checked.
+    expect(await screen.findByText('de 25:00')).toBeInTheDocument()
     expect(screen.getByText('Foco')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(JSON.parse(String(calls(fetchMock, 'POST', '/timer')[0][1]?.body))).toMatchObject({ mode: 'POMODORO' })
   })
 
