@@ -10,7 +10,7 @@ import { ApiError } from '../../lib/api'
 import { coursesApi, courseKeys, lessonsApi, type Course, type CourseStatus, type Lesson } from './api'
 import { CourseGlyph } from './CourseGlyph'
 import { formatDay, STATUS_LABELS } from './presentation'
-import { useTimerActions, useTimerStatus } from '../study/useTimer'
+import { useStudySettings, useTimerActions, useTimerStatus } from '../study/useTimer'
 
 export function CourseDetailPage() {
   const { id = '' } = useParams()
@@ -130,8 +130,11 @@ function CourseDetail({ course, lessons }: { course: Course; lessons: LessonsQue
 /** Starts the timer on this course and its next unfinished lesson in one tap (RF05). */
 function StudyCourseButton({ course, nextLessonId }: { course: Course; nextLessonId: string | null }) {
   const status = useTimerStatus()
+  const settings = useStudySettings()
   const { start } = useTimerActions()
   const running = status.data?.timer
+  // HU07: the mode used last time.
+  const mode = settings.data?.lastMode ?? 'FREE'
   const runningHere = running?.courseId === course.id
 
   if (running) {
@@ -143,14 +146,14 @@ function StudyCourseButton({ course, nextLessonId }: { course: Course; nextLesso
   }
   return (
     <Button
-      onClick={() => start.mutate({ courseId: course.id, lessonId: nextLessonId })}
+      onClick={() => start.mutate({ courseId: course.id, lessonId: nextLessonId, mode })}
       loading={start.isPending}
       className="mt-4 w-full"
     >
       <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
         <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
       </svg>
-      Estudar agora
+      {mode === 'POMODORO' ? 'Estudar em pomodoros' : 'Estudar agora'}
     </Button>
   )
 }

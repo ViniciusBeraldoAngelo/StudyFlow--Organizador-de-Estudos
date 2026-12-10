@@ -34,12 +34,13 @@ function timer(overrides: Partial<Timer> = {}): Timer {
     lessonId: 'l2',
     lessonTitle: 'Semana 1 – C',
     startedAt: new Date(Date.now() - 300_000).toISOString(),
+    mode: 'FREE',
     paused: false,
-    pausedAt: null,
     elapsedSeconds: 300,
     serverTime: new Date().toISOString(),
     confirmationRequired: false,
     confirmationDeadline: null,
+    pomodoro: null,
     ...overrides,
   }
 }
@@ -76,7 +77,8 @@ afterEach(() => {
 
 describe('timer bar', () => {
   it('is visible on every screen while a timer runs, with course and time', async () => {
-    mockApi({ ...signedIn, 'GET /timer': running(timer()), 'GET /courses': { status: 200, body: [course] } })
+    // Paused, so the clock does not move while the test reads it.
+    mockApi({ ...signedIn, 'GET /timer': running(timer({ paused: true })), 'GET /courses': { status: 200, body: [course] } })
     renderApp('/cursos')
 
     const bar = await screen.findByRole('region', { name: 'Cronômetro em andamento' })
@@ -88,7 +90,7 @@ describe('timer bar', () => {
     const fetchMock = mockApi({
       ...signedIn,
       'GET /timer': running(timer()),
-      'POST /timer/pause': { status: 200, body: timer({ paused: true, pausedAt: new Date().toISOString() }) },
+      'POST /timer/pause': { status: 200, body: timer({ paused: true }) },
       'POST /timer/resume': { status: 200, body: timer() },
     })
     const { user } = renderApp('/')
@@ -182,10 +184,15 @@ describe('starting a session', () => {
     expect(await within(dialog).findByRole('combobox', { name: 'Aula' })).toHaveValue('l2')
     await user.click(within(dialog).getByRole('button', { name: 'Começar' }))
 
-    expect(await screen.findByRole('region', { name: 'Cronômetro em andamento' })).toBeInTheDocument()
+    // The study screen opens, with the clock and nothing else around.
+    expect(await screen.findByText('Modo livre')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(JSON.parse(String(calls(fetchMock, 'POST', '/timer')[0][1]?.body))).toEqual({ courseId: 'c1', lessonId: 'l2' })
+    expect(JSON.parse(String(calls(fetchMock, 'POST', '/timer')[0][1]?.body))).toEqual({ courseId: 'c1', lessonId: 'l2', mode: 'FREE' })
     expect(localStorage.getItem('studyflow:lastCourse')).toBe('c1')
+
+    await user.click(screen.getByRole('link', { name: 'Fechar e voltar ao painel' }))
+    expect(await screen.findByRole('region', { name: 'Cronômetro em andamento' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Estudar agora' })).toBeDisabled()
   })
 
@@ -202,7 +209,7 @@ describe('starting a session', () => {
     await user.click(screen.getByRole('button', { name: 'Estudar agora' }))
 
     expect(await screen.findByText('O cronômetro está contando para este curso.')).toBeInTheDocument()
-    expect(JSON.parse(String(calls(fetchMock, 'POST', '/timer')[0][1]?.body))).toEqual({ courseId: 'c1', lessonId: 'l2' })
+    expect(JSON.parse(String(calls(fetchMock, 'POST', '/timer')[0][1]?.body))).toEqual({ courseId: 'c1', lessonId: 'l2', mode: 'FREE' })
   })
 })
 
