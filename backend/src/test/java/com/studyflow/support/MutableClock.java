@@ -21,6 +21,11 @@ public final class MutableClock extends Clock {
         now = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
+    /** Jumps to a given moment (kept in microseconds, the database precision). */
+    public void setTo(Instant instant) {
+        now = instant.truncatedTo(ChronoUnit.MICROS);
+    }
+
     public void advance(Duration duration) {
         now = now.plus(duration);
     }

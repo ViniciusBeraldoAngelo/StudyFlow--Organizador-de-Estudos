@@ -46,7 +46,7 @@ describe('sign-in', () => {
     await user.type(screen.getByLabelText('Senha'), 'senha-forte-123')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Olá, Vinicius!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Vinicius$/ })).toBeInTheDocument()
     const [, init] = callsAfterStart(fetchMock)[0]
     expect(JSON.parse(String(init?.body))).toEqual({ email: 'vinicius@example.com', password: 'senha-forte-123' })
     expect(new Headers(init?.headers).get('X-Requested-With')).toBe('XMLHttpRequest')
@@ -112,7 +112,7 @@ describe('session', () => {
     mockApi({ 'GET /users/me': { status: 200, body: sampleUser } })
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: 'Olá, Vinicius!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Vinicius$/ })).toBeInTheDocument()
   })
 
   it('signs out through the API, which deletes the cookie', async () => {

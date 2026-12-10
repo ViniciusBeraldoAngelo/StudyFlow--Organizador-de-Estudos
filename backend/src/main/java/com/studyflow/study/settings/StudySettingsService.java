@@ -25,6 +25,9 @@ public class StudySettingsService {
         StudySettings current = of(userId);
         current.update(request.focusMinutes(), request.shortBreakMinutes(), request.longBreakMinutes(),
                 request.autoStartNextPhase());
+        if (request.streakMinMinutes() != null) {
+            current.changeStreakMinimum(request.streakMinMinutes());
+        }
         return StudySettingsResponse.from(settings.save(current));
     }
 

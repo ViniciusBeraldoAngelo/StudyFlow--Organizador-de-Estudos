@@ -193,7 +193,9 @@ describe('starting a session', () => {
 
     await user.click(screen.getByRole('link', { name: 'Fechar e voltar ao painel' }))
     expect(await screen.findByRole('region', { name: 'Cronômetro em andamento' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Estudar agora' })).toBeDisabled()
+    // With a timer running, the dashboard shows it instead of a second "Estudar agora" (RN02).
+    expect(screen.getByRole('link', { name: /^Estudando CS50's Introduction to Computer Science/ })).toHaveAttribute('href', '/estudar')
+    expect(screen.queryByRole('button', { name: 'Estudar agora' })).not.toBeInTheDocument()
   })
 
   it('starts from the course page in one tap', async () => {

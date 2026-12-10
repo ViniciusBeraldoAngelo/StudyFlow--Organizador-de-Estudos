@@ -22,5 +22,10 @@ public record StudySettingsRequest(
         Integer longBreakMinutes,
 
         @NotNull(message = "Diga se a próxima fase começa sozinha.")
-        Boolean autoStartNextPhase) {
+        Boolean autoStartNextPhase,
+
+        /** RN06; optional: when left out, the current value is kept. */
+        @Min(value = 5, message = "O mínimo do dia precisa ser de pelo menos 5 minutos.")
+        @Max(value = 240, message = "O mínimo do dia pode ser de no máximo 4 horas.")
+        Integer streakMinMinutes) {
 }
