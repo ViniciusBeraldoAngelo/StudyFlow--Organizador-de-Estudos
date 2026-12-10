@@ -1,8 +1,5 @@
 package com.studyflow.shared.error;
 
-import com.studyflow.auth.EmailAlreadyRegisteredException;
-import com.studyflow.auth.InvalidCredentialsException;
-import com.studyflow.course.CourseNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.TypeMismatchException;
@@ -26,19 +23,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(EmailAlreadyRegisteredException.class)
-    ProblemDetail emailAlreadyRegistered(EmailAlreadyRegisteredException ex) {
-        return problem(HttpStatus.CONFLICT, "E-mail já cadastrado", ex.getMessage());
-    }
-
-    @ExceptionHandler(InvalidCredentialsException.class)
-    ProblemDetail invalidCredentials(InvalidCredentialsException ex) {
-        return problem(HttpStatus.UNAUTHORIZED, "Não foi possível entrar", ex.getMessage());
-    }
-
-    @ExceptionHandler(CourseNotFoundException.class)
-    ProblemDetail courseNotFound(CourseNotFoundException ex) {
-        return problem(HttpStatus.NOT_FOUND, "Curso não encontrado", ex.getMessage());
+    @ExceptionHandler(ApiProblemException.class)
+    ResponseEntity<ProblemDetail> businessProblem(ApiProblemException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(problem(ex.getStatus(), ex.getTitle(), ex.getMessage()));
     }
 
     /** Malformed JSON, an unknown status or a date that is not AAAA-MM-DD. */
