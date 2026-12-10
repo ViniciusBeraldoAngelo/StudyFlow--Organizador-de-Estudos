@@ -6,13 +6,21 @@ Organizador de estudos para quem faz vários cursos online ao mesmo tempo: cadas
 
 > **Status:** em desenvolvimento. Release atual: **R0 — Fundação** (estrutura do projeto, CI e documentação).
 
-## Funcionalidades planejadas
+## Funcionalidades
 
-- Cursos e módulos importados a partir da lista de aulas
-- Cronômetro de estudo que continua contando mesmo com a aba fechada
+Prontas:
+
+- Conta com e-mail e senha, sessão em cookie HttpOnly
+- Cursos e aulas importadas colando a lista de aulas do site do curso
+- Cronômetro que continua contando com a aba fechada, no modo livre ou Pomodoro
+- Histórico de sessões, com lançamento e correção manual
 - Anotações sobre cada aula
-- Painel com horas da semana, sequência de dias, progresso e prazo de cada curso
-- Metas semanais, agenda e lembretes por notificação push (PWA)
+- Painel com horas da semana, sequência de dias, horas por dia e o ritmo de cada curso
+
+Planejadas:
+
+- Tema claro e escuro e instalação como app (PWA)
+- Metas semanais, agenda e lembretes por notificação push
 - Plano semanal gerado por IA (Google Gemini), sempre revisado pelo usuário antes de aplicar
 
 Requisitos completos, regras de negócio e decisões de arquitetura: [`docs/requisitos.md`](docs/requisitos.md).
@@ -37,7 +45,54 @@ docs/       Requisitos e decisões do projeto
 
 ## Como rodar localmente
 
-Pré-requisitos: Docker, Java 21 e Node.js 22 ou mais recente.
+### Jeito mais fácil: só com o Docker
+
+Pré-requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine com o Compose).
+
+```bash
+docker compose up --build
+```
+
+Na primeira vez demora alguns minutos, porque as imagens são montadas. Depois, abra **http://localhost:8080**.
+
+Já existe uma **conta de demonstração** com os quatro cursos, algumas aulas concluídas e uma semana de sessões:
+
+| E-mail | Senha |
+| --- | --- |
+| `demo@studyflow.app` | `estudar123` |
+
+Você também pode criar a sua própria conta na tela de cadastro.
+
+- Para parar: `Ctrl+C` e depois `docker compose down` (os dados continuam salvos).
+- Para começar do zero, apagando os dados: `docker compose down -v`.
+- Para subir sem a conta de demonstração: `STUDYFLOW_DEMO=false docker compose up --build` (no PowerShell: `$env:STUDYFLOW_DEMO="false"; docker compose up --build`).
+
+### Testar no celular (mesma rede Wi-Fi)
+
+1. Descubra o IP do computador na rede (Windows: `ipconfig`, procure "Endereço IPv4"; macOS/Linux: `ipconfig getifaddr en0` ou `hostname -I`).
+2. No celular, abra `http://SEU-IP:8080` (por exemplo, `http://192.168.0.15:8080`).
+3. Se não abrir, libere a porta 8080 no firewall do computador.
+
+Isso funciona porque o ambiente local usa o cookie de sessão sem a exigência de HTTPS. Instalar como app na tela inicial e as notificações só funcionam com HTTPS, então ficam para quando o app estiver publicado.
+
+### Roteiro de teste
+
+Com a conta de demonstração:
+
+1. **Painel:** confira as horas da semana, a sequência de 5 dias (com o aviso para estudar hoje) e os cursos "No ritmo" e "Atrasado".
+2. **Importar aulas:** abra *Conceitos Básicos de Redes*, toque em *Importar aulas* e cole o índice de módulos copiado do site da Cisco. Revise, remova o que não for aula e crie.
+3. **Cronômetro livre:** no painel, *Estudar agora* → escolha um curso → *Começar*. Feche a aba, abra de novo: o tempo continua certo. Pause, retome e pare.
+4. **Anotação:** ao parar, escreva o que aprendeu e marque a aula como concluída. Veja a anotação na tela do curso.
+5. **Pomodoro:** *Estudar agora* → *Pomodoro* → *Ajustar* (coloque 5 min de foco e 1 de pausa para testar rápido) → *Começar*. Espere o fim da fase: som, vibração e a mensagem da pausa.
+6. **Sessões:** lance uma sessão que você "esqueceu" de cronometrar, corrija o curso de outra e exclua uma (teste o *Desfazer*).
+7. **Cursos:** ative o curso da fila, edite um prazo, conclua todas as aulas de um curso e veja a sugestão de concluí-lo.
+8. **Sair e entrar de novo:** a sessão continua até você sair.
+
+Encontrou algo estranho? Anote a tela, o que fez e o que esperava.
+
+### Para desenvolver (sem Docker para a API e o front-end)
+
+Pré-requisitos: Docker (só para o banco), Java 21 e Node.js 22 ou mais recente.
 
 ```bash
 # 1. Banco de dados
@@ -45,15 +100,13 @@ docker compose up -d db
 
 # 2. API (http://localhost:8080/actuator/health)
 cd backend
-./mvnw spring-boot:run
+SESSION_COOKIE_SECURE=false STUDYFLOW_DEMO=true ./mvnw spring-boot:run
 
-# 3. Front-end (http://localhost:5173)
+# 3. Front-end (http://localhost:5173), que encaminha /api para a porta 8080
 cd frontend
 npm install
 npm run dev
 ```
-
-Para subir banco e API juntos em contêineres: `docker compose up --build`.
 
 ## API
 

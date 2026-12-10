@@ -29,6 +29,9 @@ studyflow:
   session-cookie:
     # HTTPS-only cookie. Set SESSION_COOKIE_SECURE=false only for local development over plain HTTP.
     secure: ${SESSION_COOKIE_SECURE:true}
+  demo:
+    # Creates a ready-made account (demo@studyflow.app) on start. Local testing only.
+    enabled: ${STUDYFLOW_DEMO:false}
 
 management:
   endpoints:

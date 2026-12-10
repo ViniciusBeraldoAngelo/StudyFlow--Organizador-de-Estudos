@@ -46,3 +46,30 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  docker:
+    name: Local environment (docker compose smoke test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and start database, API and web app
+        run: docker compose up -d --build
+      - name: Wait for the API
+        run: |
+          for attempt in $(seq 1 60); do
+            curl -fs http://localhost:8081/actuator/health && exit 0
+            sleep 3
+          done
+          exit 1
+      - name: The web app answers, also on a screen's own address
+        run: |
+          curl -fs http://localhost:8080/ | grep -q 'id="root"'
+          curl -fs http://localhost:8080/cursos/qualquer | grep -q 'id="root"'
+      - name: The demo account signs in through the web app and sees its dashboard
+        run: |
+          curl -fs -c cookies.txt -H 'Content-Type: application/json' -H 'X-Requested-With: ci' \
+            -d '{"email":"demo@studyflow.app","password":"estudar123"}' http://localhost:8080/api/v1/auth/login
+          curl -fs -b cookies.txt http://localhost:8080/api/v1/dashboard | grep -q 'Conceitos B'
+      - name: Logs when something failed
+        if: failure()
+        run: docker compose logs
