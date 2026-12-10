@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { TimerBar } from '../../features/study/TimerBar'
 
 type NavItem = { to: string; label: string; icon: ReactNode; end?: boolean }
 
@@ -32,11 +33,21 @@ const NAV_ITEMS: NavItem[] = [
       </svg>
     ),
   },
+  {
+    to: '/sessoes',
+    label: 'Sessões',
+    icon: (
+      <svg viewBox="0 0 24 24" className="size-[21px]" {...stroke} aria-hidden="true">
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l2.5 2.5M10 2h4" />
+      </svg>
+    ),
+  },
 ]
 
 /**
  * Signed-in screens: a bottom bar on phones and a sidebar on large screens (RNF04).
- * More items join as their screens ship (Agenda, Sessões, Ajustes).
+ * More items join as their screens ship (Agenda, Ajustes). The running timer sits above it (RNF02).
  */
 export function AppLayout() {
   return (
@@ -77,9 +88,10 @@ export function AppLayout() {
           </NavLink>
         ))}
       </nav>
-      <div className="min-w-0 flex-1 pb-28 lg:pb-10">
+      <div className="min-w-0 flex-1 pb-28 in-data-timer:pb-48 lg:pb-10 lg:in-data-timer:pb-32">
         <Outlet />
       </div>
+      <TimerBar />
     </div>
   )
 }

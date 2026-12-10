@@ -122,6 +122,6 @@ describe('session', () => {
     await user.click(await screen.findByRole('button', { name: 'Sair' }))
 
     expect(await screen.findByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
-    expect(callsAfterStart(fetchMock).map(([url, init]) => `${init?.method} ${url}`)).toEqual(['POST /api/v1/auth/logout'])
+    expect(callsAfterStart(fetchMock).map(([url, init]) => `${init?.method ?? 'GET'} ${url}`)).toContain('POST /api/v1/auth/logout')
   })
 })
