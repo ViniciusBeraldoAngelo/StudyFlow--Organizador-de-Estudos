@@ -38,6 +38,8 @@ export type StudySettings = {
   shortBreakMinutes: number
   longBreakMinutes: number
   autoStartNextPhase: boolean
+  /** RN06: minutes a day needs for the streak. */
+  streakMinMinutes: number
   /** HU07: the mode offered next time. */
   lastMode: TimerMode
 }

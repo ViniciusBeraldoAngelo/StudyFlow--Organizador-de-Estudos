@@ -87,7 +87,8 @@ Para subir banco e API juntos em contêineres: `docker compose up --build`.
 | `GET` | `/api/v1/sessions?from=&to=&courseId=` | Cookie | Sessões de estudo (padrão: últimos 30 dias, no fuso do usuário) |
 | `POST` | `/api/v1/sessions` | Cookie | Lança uma sessão manualmente |
 | `PUT` / `DELETE` | `/api/v1/sessions/{id}` | Cookie | Corrige ou exclui uma sessão |
-| `GET` / `PUT` | `/api/v1/settings/study` | Cookie | Durações do Pomodoro, início automático da próxima fase e último modo usado |
+| `GET` / `PUT` | `/api/v1/settings/study` | Cookie | Durações do Pomodoro, início automático da próxima fase, mínimo do dia para a sequência e último modo usado |
+| `GET` | `/api/v1/dashboard` | Cookie | Painel: horas da semana e da anterior, horas por dia, sequência de dias e cursos ativos com ritmo |
 
 **Sessão:** o JWT fica num cookie `HttpOnly`, `Secure` e `SameSite=Strict`, que o JavaScript da página não consegue ler. Toda requisição que altera dados precisa do cabeçalho `X-Requested-With`, a segunda camada contra CSRF. Por exemplo, com `curl`:
 

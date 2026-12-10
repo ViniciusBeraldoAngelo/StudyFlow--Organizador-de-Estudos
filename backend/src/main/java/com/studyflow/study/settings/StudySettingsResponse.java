@@ -7,10 +7,12 @@ public record StudySettingsResponse(
         int shortBreakMinutes,
         int longBreakMinutes,
         boolean autoStartNextPhase,
+        int streakMinMinutes,
         TimerMode lastMode) {
 
     static StudySettingsResponse from(StudySettings settings) {
         return new StudySettingsResponse(settings.getFocusMinutes(), settings.getShortBreakMinutes(),
-                settings.getLongBreakMinutes(), settings.isAutoStartNextPhase(), settings.getLastMode());
+                settings.getLongBreakMinutes(), settings.isAutoStartNextPhase(), settings.getStreakMinMinutes(),
+                settings.getLastMode());
     }
 }

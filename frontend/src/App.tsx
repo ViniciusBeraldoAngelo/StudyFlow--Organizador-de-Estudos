@@ -10,8 +10,8 @@ import { PublicOnly, RequireAuth } from './features/auth/routeGuards'
 import { CourseDetailPage } from './features/courses/CourseDetailPage'
 import { CourseFormPage } from './features/courses/CourseFormPage'
 import { CoursesPage } from './features/courses/CoursesPage'
+import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ImportLessonsPage } from './features/courses/ImportLessonsPage'
-import { HomePage } from './features/home/HomePage'
 import { FocusPage } from './features/study/FocusPage'
 import { SessionFormPage } from './features/study/SessionFormPage'
 import { SessionsPage } from './features/study/SessionsPage'
@@ -33,7 +33,7 @@ function App() {
             <Route element={<RequireAuth><TimerEffects /><Outlet /></RequireAuth>}>
               <Route path="estudar" element={<FocusPage />} />
               <Route element={<AppLayout />}>
-                <Route index element={<HomePage />} />
+                <Route index element={<DashboardPage />} />
                 <Route path="cursos" element={<CoursesPage />} />
                 <Route path="cursos/novo" element={<CourseFormPage />} />
                 <Route path="cursos/:id" element={<CourseDetailPage />} />

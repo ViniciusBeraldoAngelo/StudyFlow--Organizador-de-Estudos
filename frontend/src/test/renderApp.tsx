@@ -17,7 +17,19 @@ export const defaultStudySettings = {
   shortBreakMinutes: 5,
   longBreakMinutes: 15,
   autoStartNextPhase: false,
+  streakMinMinutes: 15,
   lastMode: 'FREE',
+}
+
+/** A dashboard with no study yet, Wednesday of a week starting on Monday 7 December 2026. */
+export const emptyDashboard = {
+  today: '2026-12-09',
+  weekStart: '2026-12-07',
+  weekSeconds: 0,
+  lastWeekSeconds: 0,
+  streak: { days: 0, minMinutesPerDay: 15, todayCounts: false },
+  days: [7, 8, 9, 10, 11, 12, 13].map((day) => ({ date: `2026-12-${String(day).padStart(2, '0')}`, seconds: 0 })),
+  courses: [],
 }
 
 export function mockApi(input: Record<string, MockResponse | (() => MockResponse)>) {
@@ -25,6 +37,7 @@ export function mockApi(input: Record<string, MockResponse | (() => MockResponse
   const routes: Record<string, MockResponse | (() => MockResponse)> = {
     'GET /timer': { status: 200, body: { timer: null, autoStopped: null } },
     'GET /settings/study': { status: 200, body: defaultStudySettings },
+    'GET /dashboard': { status: 200, body: emptyDashboard },
     ...input,
   }
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

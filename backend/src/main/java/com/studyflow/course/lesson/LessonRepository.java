@@ -1,5 +1,6 @@
 package com.studyflow.course.lesson;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,14 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
             where l.courseId in :courseIds
             group by l.courseId""")
     List<LessonCount> countByCourseIds(Collection<UUID> courseIds);
+
+    /** RN08: lessons of each course completed since a moment (the last 14 days). */
+    @Query("""
+            select l.courseId as courseId, count(l) as total, count(l.completedAt) as completed
+            from Lesson l
+            where l.courseId in :courseIds and l.completedAt >= :since
+            group by l.courseId""")
+    List<LessonCount> countCompletedSince(Collection<UUID> courseIds, Instant since);
 
     interface LessonCount {
         UUID getCourseId();

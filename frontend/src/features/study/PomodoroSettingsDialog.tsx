@@ -44,6 +44,7 @@ export function PomodoroSettingsForm({ settings, onDone }: { settings: StudySett
         shortBreakMinutes: Number(values.shortBreakMinutes),
         longBreakMinutes: Number(values.longBreakMinutes),
         autoStartNextPhase: autoStart,
+        streakMinMinutes: settings.streakMinMinutes,
       }),
     onSuccess: (saved) => {
       queryClient.setQueryData(studyKeys.settings, saved)

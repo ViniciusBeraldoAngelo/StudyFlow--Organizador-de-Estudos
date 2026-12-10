@@ -126,6 +126,7 @@ describe('starting in Pomodoro mode', () => {
       shortBreakMinutes: 10,
       longBreakMinutes: 15,
       autoStartNextPhase: true,
+      streakMinMinutes: 15,
     })
   })
 })
@@ -221,7 +222,7 @@ describe('the study screen', () => {
     expect(await screen.findByRole('heading', { name: 'Sessão salva' })).toBeInTheDocument()
     expect(screen.getByText('2 pomodoros · 50 min de foco em CS50x')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ir ao painel' }))
-    expect(await screen.findByRole('heading', { name: /Olá/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), / })).toBeInTheDocument()
   })
 
   it('asks for a course when nothing is running', async () => {

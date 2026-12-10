@@ -17,6 +17,7 @@ public class StudySettings {
     public static final int DEFAULT_FOCUS_MINUTES = 25;
     public static final int DEFAULT_SHORT_BREAK_MINUTES = 5;
     public static final int DEFAULT_LONG_BREAK_MINUTES = 15;
+    public static final int DEFAULT_STREAK_MIN_MINUTES = 15;
 
     @Id
     @Column(name = "user_id")
@@ -33,6 +34,10 @@ public class StudySettings {
 
     @Column(name = "auto_start_next_phase", nullable = false)
     private boolean autoStartNextPhase;
+
+    /** RN06: a day counts for the streak with at least this much study. */
+    @Column(name = "streak_min_minutes", nullable = false)
+    private int streakMinMinutes = DEFAULT_STREAK_MIN_MINUTES;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "last_mode", nullable = false, length = 16)
@@ -52,6 +57,10 @@ public class StudySettings {
         this.shortBreakMinutes = shortBreakMinutes;
         this.longBreakMinutes = longBreakMinutes;
         this.autoStartNextPhase = autoStartNextPhase;
+    }
+
+    public void changeStreakMinimum(int minutes) {
+        this.streakMinMinutes = minutes;
     }
 
     public void rememberMode(TimerMode mode) {
@@ -76,6 +85,10 @@ public class StudySettings {
 
     public boolean isAutoStartNextPhase() {
         return autoStartNextPhase;
+    }
+
+    public int getStreakMinMinutes() {
+        return streakMinMinutes;
     }
 
     public TimerMode getLastMode() {
