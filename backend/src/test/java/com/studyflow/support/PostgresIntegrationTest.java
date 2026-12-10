@@ -1,9 +1,14 @@
 package com.studyflow.support;
 
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -41,6 +46,18 @@ public abstract class PostgresIntegrationTest {
                 .defaultHeader("X-Requested-With", "XMLHttpRequest")
                 .defaultStatusHandler(status -> true, (request, response) -> { })
                 .build();
+    }
+
+    /** Signs up a new, unique user and returns their session cookie ("name=value"), ready for a Cookie header. */
+    protected String newSession() {
+        ResponseEntity<Void> signUp = api().post()
+                .uri("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("name", "Estudante", "email", "user-" + UUID.randomUUID() + "@example.com",
+                        "password", "senha-forte-123"))
+                .retrieve()
+                .toBodilessEntity();
+        return signUp.getHeaders().getFirst(HttpHeaders.SET_COOKIE).split(";")[0];
     }
 
     /** Like {@link #api()}, but without the app header: what a request forged by another site looks like. */

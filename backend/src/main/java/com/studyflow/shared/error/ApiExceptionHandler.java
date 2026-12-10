@@ -2,13 +2,16 @@ package com.studyflow.shared.error;
 
 import com.studyflow.auth.EmailAlreadyRegisteredException;
 import com.studyflow.auth.InvalidCredentialsException;
+import com.studyflow.course.CourseNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -31,6 +34,27 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail invalidCredentials(InvalidCredentialsException ex) {
         return problem(HttpStatus.UNAUTHORIZED, "Não foi possível entrar", ex.getMessage());
+    }
+
+    @ExceptionHandler(CourseNotFoundException.class)
+    ProblemDetail courseNotFound(CourseNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Curso não encontrado", ex.getMessage());
+    }
+
+    /** Malformed JSON, an unknown status or a date that is not AAAA-MM-DD. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "Dados inválidos",
+                "Não foi possível ler os dados enviados. Confira os valores, como datas no formato AAAA-MM-DD."));
+    }
+
+    /** A query or path value of the wrong type, such as {@code ?status=FOO}. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "Dados inválidos",
+                "O valor \"" + ex.getValue() + "\" não é válido aqui."));
     }
 
     @Override
